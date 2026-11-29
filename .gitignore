@@ -47,6 +47,10 @@ apps/web/out/
 apps/web/build/
 .turbo/
 
+*.db
+*.sqlite
+*.sqlite3
+
 # Database / Docker volumes
 postgres_data/
 mosquitto_data/
