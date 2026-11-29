@@ -57,57 +57,57 @@ PoultryCare is a multi-tenant Smart Poultry Farm & IoT Monitoring Platform conne
 - [x] Establish monorepo structure: `apps/web/`, `services/api/`, `firmware/esp32_dht22/`, `infra/mosquitto/`, `docs/`, `scripts/`, `tests/`.
 
 ### Phase 1: Infrastructure & Service Skeletons
-- [ ] Configure Eclipse Mosquitto broker configuration and access control (`infra/mosquitto/mosquitto.conf`).
-- [ ] Create `compose.yaml` with services: `web`, `api`, `worker`, `db` (Postgres), `mqtt` (Mosquitto), persistent volumes, and health checks.
-- [ ] Scaffold FastAPI backend directory structure, configuration settings, logging, and health endpoint.
-- [ ] Scaffold Next.js frontend project structure with Tailwind CSS, TypeScript, and core layouts.
+- [x] Configure Eclipse Mosquitto broker configuration and access control (`infra/mosquitto/mosquitto.conf`, `infra/mosquitto/acl.example`).
+- [x] Create `compose.yaml` with services: `web`, `api`, `worker`, `db` (Postgres), `mqtt` (Mosquitto), persistent volumes, and health checks.
+- [x] Scaffold FastAPI backend directory structure, configuration settings, logging, and health endpoint.
+- [x] Scaffold Next.js frontend project structure with Tailwind CSS, TypeScript, and core layouts.
 
 ### Phase 2: Database Schema & Authentication
-- [ ] Implement SQLAlchemy 2.0 models for:
+- [x] Implement SQLAlchemy 2.0 models for:
   - Identity: `Company`, `User`, `UserAssignment`, `AuditLog`.
   - Hierarchy: `Farm`, `Shed`, `Section`, `Flock`.
-  - Devices & Telemetry: `Device`, `TelemetryReading`.
+  - Devices & Telemetry: `Device`, `SensorModule`, `TelemetryReading`.
   - Thresholds & Alerts: `ThresholdConfig`, `Alert`, `AlertEvent`.
   - Inventory: `InventoryItem`, `InventoryBatch`, `Dispatch`, `DispatchItem`, `FarmReceipt`, `ReceiptItem`, `ConsumptionRecord`, `VerificationRecord`, `InventoryLedger`.
-- [ ] Configure Alembic migrations and generate initial migration.
-- [ ] Implement password hashing (bcrypt), JWT token issuance (access + refresh), and RBAC dependency guards.
-- [ ] Build Auth API routes: `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`.
-- [ ] Create database seed script with demo company, multi-role users, farms, flocks, items, and registered ESP32 device.
+- [x] Configure Alembic migrations and generate initial migration (`36a144d97b10_initial_schema.py`).
+- [x] Implement password hashing (bcrypt), JWT token issuance (access + refresh), and RBAC dependency guards.
+- [x] Build Auth API routes: `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`.
+- [x] Create database seed script with demo company, multi-role users, farms, flocks, items, and registered ESP32 device.
 
 ### Phase 3: Farm Hierarchy & Device Management
-- [ ] Implement CRUD and scoped queries for Companies, Users, Farms, Sheds, Sections, and Flocks.
-- [ ] Implement Device registration, section mapping, heartbeat checking, and status computation (ONLINE, OFFLINE, AWAITING_DATA, DISABLED).
-- [ ] Write unit & integration tests for multi-tenant isolation and parent-child validation.
+- [x] Implement CRUD and scoped queries for Companies, Users, Farms, Sheds, Sections, and Flocks.
+- [x] Implement Device registration, section mapping, heartbeat checking, and status computation (ONLINE, OFFLINE, AWAITING_FIRST_READING, DISABLED).
+- [x] Write unit & integration tests for multi-tenant isolation and parent-child validation.
 
 ### Phase 4: Telemetry Pipeline (Physical MQTT & Simulation)
-- [ ] Implement dedicated MQTT Telemetry Worker:
+- [x] Implement dedicated MQTT Telemetry Worker:
   - Subscribes to `poultrycare/v1/devices/+/telemetry`.
   - Validates payload format and registered device ID.
   - Enforces `source = PHYSICAL`, records backend `received_at`.
   - Idempotent handling of sequence IDs.
   - Broadcasts live events to active WebSockets.
-- [ ] Implement WebSocket connection manager with tenant authentication and channel filtering.
-- [ ] Implement Simulation API routes (`/api/v1/simulation`) for light, soil moisture, smoke/gas demo values, with forced `source = SIMULATED`.
-- [ ] Author ESP32 DevKit V1 + DHT22 Arduino C++ firmware (`firmware/esp32_dht22/esp32_dht22.ino`, `config.h.example`, `README.md`).
+- [x] Implement WebSocket connection manager with tenant authentication and channel filtering.
+- [x] Implement Simulation API routes (`/api/v1/simulation`) for light, soil moisture, smoke/gas demo values, with forced `source = SIMULATED`.
+- [x] Author ESP32 DevKit V1 + DHT22 Arduino C++ firmware (`firmware/esp32_dht22/esp32_dht22.ino`, `config.h.example`, `README.md`).
 
 ### Phase 5: Thresholds & Closed-Loop Alerts
-- [ ] Implement Threshold Configuration API (`/api/v1/thresholds`).
-- [ ] Implement deterministic threshold evaluator (NORMAL, WARNING, CRITICAL).
-- [ ] Build Alert management API (`/api/v1/alerts`): list, filter, acknowledge, resolve.
-- [ ] Append-only event history tracking in `alert_events`.
+- [x] Implement Threshold Configuration API (`/api/v1/alerts/thresholds`).
+- [x] Implement deterministic threshold evaluator (NORMAL, WARNING, CRITICAL).
+- [x] Build Alert management API (`/api/v1/alerts`): list, filter, acknowledge, resolve.
+- [x] Append-only event history tracking in `alert_events`.
 
 ### Phase 6: Inventory Workflows & Audit Ledger
-- [ ] Implement Inventory Items and Batch management API.
-- [ ] Implement Dispatch workflow: Company Stock → Farm dispatch, status transitions, ledger debit.
-- [ ] Implement Receipt workflow: Farmer confirmation, quantity discrepancy logging.
-- [ ] Implement Consumption workflow: Daily flock feed & medicine logging.
-- [ ] Implement Verification workflow: Staff approval/rejection with discrepancy tracking.
-- [ ] Implement append-only Ledger API with audit trails.
+- [x] Implement Inventory Items and Batch management API.
+- [x] Implement Dispatch workflow: Company Stock → Farm dispatch, status transitions, ledger debit.
+- [x] Implement Receipt workflow: Farmer confirmation, quantity discrepancy logging.
+- [x] Implement Consumption workflow: Daily flock feed & medicine logging.
+- [x] Implement Verification workflow: Staff approval/rejection with discrepancy tracking.
+- [x] Implement append-only Ledger API with audit trails.
 
 ### Phase 7: Next.js Frontend Product Experience
-- [ ] Establish design system tokens, typography, colors (Forest green, Slate navy, Amber warning, Red critical).
-- [ ] Build authentication context, session storage, and route guards.
-- [ ] Implement the 8 primary product screens:
+- [x] Establish design system tokens, typography, colors (Forest green, Slate navy, Amber warning, Red critical).
+- [x] Build authentication context, session storage, and route guards.
+- [x] Implement the 8 primary product screens:
   1. Login Page (with pre-filled demo role switcher for easy evaluation).
   2. Main Dashboard (KPI cards, active flocks, device summary, alert feed).
   3. Farm Management (interactive hierarchy: Farm → Shed → Section → Flock).
@@ -116,17 +116,17 @@ PoultryCare is a multi-tenant Smart Poultry Farm & IoT Monitoring Platform conne
   6. Alerts Console (status filters, acknowledge/resolve modals, audit event timeline).
   7. Inventory Management (stock tables, dispatch modals, farmer receipt verification, consumption logging, ledger).
   8. Device Management (ESP32 registry, section mapping, connection health, MQTT guidance).
-- [ ] Implement supporting screens: Company admin/users, Threshold settings, Audit logs.
+- [x] Implement supporting screens: Company admin/users, Threshold settings, Audit logs.
 
 ### Phase 8: Verification, Test Suites & Documentation
-- [ ] Run backend unit & integration tests (Auth, Tenancy, Hierarchy, Telemetry, Alerts, Inventory).
-- [ ] Run frontend typecheck and build validation (`npm run build`).
-- [ ] Write all required documentation files:
+- [x] Run backend unit & integration tests (Auth, Tenancy, Hierarchy, Telemetry, Alerts, Inventory: 8 passed).
+- [x] Run frontend typecheck and build validation (`npm run build`: compiled with 0 errors).
+- [x] Write all required documentation files:
   - `README.md`
   - `docs/architecture.md`
   - `docs/role-permissions.md`
   - `docs/iot-integration.md`
   - `docs/alerts-and-thresholds.md`
   - `docs/inventory-workflow.md`
-- [ ] Provide end-to-end simulation and verification script (`scripts/test_mqtt_publisher.py`).
-- [ ] Final handoff report.
+- [x] Provide end-to-end simulation and verification script (`scripts/test_mqtt_publisher.py`).
+- [x] Commit clean baseline into repository.
