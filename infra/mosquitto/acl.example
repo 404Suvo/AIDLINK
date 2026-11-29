@@ -1,0 +1,13 @@
+# Example Mosquitto ACL Configuration for PoultryCare
+# In production, mount this file and set 'acl_file /mosquitto/config/acl' in mosquitto.conf
+
+# Backend worker has read access to all device telemetry topics
+user poultry_worker
+topic read poultrycare/v1/devices/+/telemetry
+
+# Each ESP32 device is strictly restricted to publish to its own device topic only
+user esp32-devkit-001
+topic write poultrycare/v1/devices/esp32-devkit-001/telemetry
+
+user esp32-devkit-002
+topic write poultrycare/v1/devices/esp32-devkit-002/telemetry
