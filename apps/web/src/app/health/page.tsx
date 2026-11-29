@@ -15,6 +15,8 @@ import {
   ChevronRight,
   FileText,
   MessageSquare,
+  Mic,
+  MicOff,
   Pill,
   Plus,
   RefreshCw,
@@ -24,6 +26,8 @@ import {
   Stethoscope,
   Upload,
   User,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 
@@ -77,6 +81,112 @@ export default function HealthAssistantPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showCaseDrawer, setShowCaseDrawer] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  // Voice Input (Speech-to-Text) and Read-Aloud (Text-to-Speech)
+  const [isListening, setIsListening] = useState(false);
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const recognitionRef = useRef<any>(null);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // ignore
+        }
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  function toggleVoiceInput() {
+    if (isListening) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (err) {
+          console.warn("Error stopping speech recognition:", err);
+        }
+      }
+      setIsListening(false);
+      return;
+    }
+
+    if (typeof window === "undefined") return;
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Voice input is not supported in this browser. Please try Google Chrome or Edge.");
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = "en-US";
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event: any) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            transcript += event.results[i][0].transcript;
+          }
+        }
+        if (transcript.trim()) {
+          setInputText((prev) => (prev ? `${prev.trim()} ${transcript.trim()}` : transcript.trim()));
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        console.warn("Speech recognition error:", event.error);
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.start();
+      recognitionRef.current = recognition;
+    } catch (err) {
+      console.error("Failed to start speech recognition:", err);
+      setIsListening(false);
+    }
+  }
+
+  function handleSpeakMessage(messageId: string, text: string) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      alert("Text-to-speech is not supported in this browser.");
+      return;
+    }
+
+    if (speakingMessageId === messageId) {
+      window.speechSynthesis.cancel();
+      setSpeakingMessageId(null);
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+    // Strip markdown formatting symbols so it sounds natural
+    const cleanText = text.replace(/[*#_`]/g, "").trim();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.onend = () => setSpeakingMessageId(null);
+    utterance.onerror = () => setSpeakingMessageId(null);
+    setSpeakingMessageId(messageId);
+    window.speechSynthesis.speak(utterance);
+  }
 
   useEffect(() => {
     loadInitialData();
@@ -473,12 +583,36 @@ export default function HealthAssistantPage() {
                               <span className="font-bold">
                                 {isFarmer ? "Flock Operator / Farmer" : "PoultryCare Avian Clinician"}
                               </span>
-                              <span>
-                                {new Date(m.created_at).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </span>
+                              <div className="flex items-center gap-2">
+                                {!isFarmer && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSpeakMessage(m.id, m.message_text)}
+                                    className={`p-1 rounded-md transition ${
+                                      speakingMessageId === m.id
+                                        ? "text-emerald-700 bg-emerald-100 ring-1 ring-emerald-400"
+                                        : "text-slate-500 hover:text-slate-800 hover:bg-slate-100"
+                                    }`}
+                                    title={
+                                      speakingMessageId === m.id
+                                        ? "Stop reading aloud"
+                                        : "Listen to guidance (Read Aloud)"
+                                    }
+                                  >
+                                    {speakingMessageId === m.id ? (
+                                      <VolumeX className="w-3.5 h-3.5 text-emerald-700 animate-pulse" />
+                                    ) : (
+                                      <Volume2 className="w-3.5 h-3.5" />
+                                    )}
+                                  </button>
+                                )}
+                                <span>
+                                  {new Date(m.created_at).toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </span>
+                              </div>
                             </div>
 
                             {/* Attached Image if present */}
@@ -605,6 +739,28 @@ export default function HealthAssistantPage() {
                   </div>
                 )}
 
+                {/* Active Listening Audio Banner */}
+                {isListening && (
+                  <div className="px-4 py-2.5 bg-rose-50 border-t border-rose-200 flex items-center justify-between gap-3 text-xs text-rose-800">
+                    <div className="flex items-center gap-2">
+                      <span className="relative flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-600"></span>
+                      </span>
+                      <span className="font-semibold">
+                        Listening to your voice... Speak bird symptoms clearly.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleVoiceInput}
+                      className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shadow-xs transition"
+                    >
+                      Finish Speaking
+                    </button>
+                  </div>
+                )}
+
                 {/* Message Input Bar */}
                 <form
                   onSubmit={handleSendMessage}
@@ -618,6 +774,20 @@ export default function HealthAssistantPage() {
                     title="Open Camera to capture droppings, eye, or bird photo"
                   >
                     <Camera className="w-5 h-5" />
+                  </button>
+
+                  {/* Microphone Voice Input Button */}
+                  <button
+                    type="button"
+                    onClick={toggleVoiceInput}
+                    className={`p-2.5 sm:p-3 rounded-xl transition flex items-center justify-center shrink-0 border ${
+                      isListening
+                        ? "bg-rose-600 hover:bg-rose-700 text-white border-rose-700 animate-pulse shadow-md shadow-rose-600/30"
+                        : "bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border-slate-200"
+                    }`}
+                    title={isListening ? "Listening... Tap to finish" : "Tap to speak symptoms (Voice Input)"}
+                  >
+                    {isListening ? <MicOff className="w-5 h-5 text-white" /> : <Mic className="w-5 h-5" />}
                   </button>
 
                   {/* Text Input */}

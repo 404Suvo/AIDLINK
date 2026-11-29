@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { SourceBadge } from "@/components/ui/Badge";
 import { apiRequest } from "@/lib/api";
+import { useWebSocket } from "@/lib/use-websocket";
 import { LatestTelemetryOverview, TelemetryMetric, TelemetryReading } from "@/types";
 import {
   Activity,
@@ -31,6 +32,15 @@ export default function MonitoringPage() {
   const [history, setHistory] = useState<TelemetryReading[]>([]);
   const [timeRange, setTimeRange] = useState<string>("1h");
   const [isLoading, setIsLoading] = useState(true);
+
+  const { isConnected } = useWebSocket((msg) => {
+    if (msg.type === "PHYSICAL_TELEMETRY_RECEIVED" || msg.type === "SIMULATED_TELEMETRY_UPDATED") {
+      if (msg.section_id === selectedSectionId) {
+        loadHistory();
+      }
+      loadSections();
+    }
+  });
 
   useEffect(() => {
     loadSections();
@@ -107,6 +117,21 @@ export default function MonitoringPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                isConnected
+                  ? "bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs"
+                  : "bg-slate-100 text-slate-500 border border-slate-200"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isConnected ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                }`}
+              />
+              {isConnected ? "Live Stream" : "Connecting..."}
+            </span>
+
             {/* Section selector */}
             <select
               value={selectedSectionId}

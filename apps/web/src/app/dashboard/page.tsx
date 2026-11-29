@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { DeviceStatusBadge, SeverityBadge, SourceBadge } from "@/components/ui/Badge";
 import { apiRequest } from "@/lib/api";
+import { useWebSocket } from "@/lib/use-websocket";
 import { Alert, Device, Farm, Flock, LatestTelemetryOverview } from "@/types";
 import {
   Activity,
@@ -28,6 +29,16 @@ export default function DashboardPage() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [telemetry, setTelemetry] = useState<LatestTelemetryOverview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const { isConnected } = useWebSocket((msg) => {
+    if (
+      msg.type === "PHYSICAL_TELEMETRY_RECEIVED" ||
+      msg.type === "SIMULATED_TELEMETRY_UPDATED" ||
+      msg.type === "ALERT_TRIGGERED"
+    ) {
+      loadDashboardData();
+    }
+  });
 
   useEffect(() => {
     loadDashboardData();
@@ -73,6 +84,20 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                isConnected
+                  ? "bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs"
+                  : "bg-slate-100 text-slate-500 border border-slate-200"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isConnected ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+                }`}
+              />
+              {isConnected ? "Live WebSocket" : "Connecting..."}
+            </span>
             <Link
               href="/health"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-colors"
