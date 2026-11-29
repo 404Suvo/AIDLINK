@@ -211,3 +211,72 @@ export interface InventoryLedger {
   reason: string;
   timestamp: string;
 }
+
+export type HealthCaseStatus = "ACTIVE" | "REPORT_GENERATED" | "RESOLVED" | "REFERRED_TO_VET";
+export type HealthCaseSeverity = "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
+export type HealthMessageSender = "FARMER" | "ASSISTANT" | "SYSTEM";
+
+export interface HealthMessage {
+  id: string;
+  case_id: string;
+  sender_type: HealthMessageSender;
+  message_text: string;
+  image_data?: string | null;
+  structured_data?: {
+    symptoms?: string[];
+    disease_candidate?: string;
+    confidence?: number;
+    severity?: string;
+    immediate_actions?: string[];
+    affordable_treatments?: Array<{
+      name: string;
+      dosage: string;
+      cost_tier: string;
+      availability: string;
+    }>;
+  } | null;
+  created_at: string;
+}
+
+export interface HealthReport {
+  id: string;
+  case_id: string;
+  report_number: string;
+  summary: string;
+  suspected_diseases: Array<{
+    name: string;
+    probability: number;
+    rationale?: string;
+  }>;
+  clinical_observations: string[];
+  differential_diagnoses: string[];
+  immediate_actions: string[];
+  affordable_treatments: Array<{
+    name: string;
+    dosage: string;
+    cost_tier: string;
+    availability: string;
+  }>;
+  antibiotic_stewardship_warning: string;
+  veterinary_referral_criteria: string;
+  estimated_risk_level: string;
+  created_at: string;
+}
+
+export interface HealthCase {
+  id: string;
+  case_number: string;
+  company_id: string;
+  farm_id?: string | null;
+  flock_id?: string | null;
+  title: string;
+  status: HealthCaseStatus;
+  severity: HealthCaseSeverity;
+  primary_diagnosis?: string | null;
+  confidence_score?: number | null;
+  symptoms_summary?: string | null;
+  created_at: string;
+  updated_at: string;
+  messages?: HealthMessage[];
+  report?: HealthReport | null;
+}

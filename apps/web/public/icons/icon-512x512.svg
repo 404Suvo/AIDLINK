@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#15803d"/>
+      <stop offset="100%" stop-color="#0f5132"/>
+    </linearGradient>
+  </defs>
+  <!-- Background with rounded corners -->
+  <rect width="512" height="512" rx="110" fill="url(#bgGrad)"/>
+  
+  <!-- Outer glowing ring -->
+  <circle cx="256" cy="256" r="180" fill="none" stroke="#86efac" stroke-width="12" opacity="0.3"/>
+  
+  <!-- White Shield Emblem -->
+  <path d="M256 100 L380 155 V265 C380 345 320 405 256 425 C192 405 132 345 132 265 V155 Z" fill="#ffffff" opacity="0.95"/>
+  
+  <!-- Stethoscope / Health Cross Emblem in Emerald -->
+  <path d="M256 160 V340 M166 250 H346" stroke="#15803d" stroke-width="38" stroke-linecap="round"/>
+  
+  <!-- Roosting Bird / Chicken Silhouette accent in Gold -->
+  <circle cx="256" cy="250" r="28" fill="#f59e0b"/>
+</svg>

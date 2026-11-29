@@ -69,6 +69,18 @@ async def create_farm(
     return (await db.execute(stmt)).scalar_one()
 
 
+@router.get("/flocks/all", response_model=List[FlockResponse])
+async def list_flocks(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(Flock)
+    if current_user.role != UserRole.SUPER_ADMIN:
+        stmt = stmt.where(Flock.company_id == current_user.company_id)
+    result = await db.execute(stmt)
+    return result.scalars().all()
+
+
 @router.get("/{farm_id}", response_model=FarmResponse)
 async def get_farm(
     farm_id: str,
@@ -154,18 +166,6 @@ async def create_section(
 
 
 # ==================== FLOCKS ====================
-@router.get("/flocks/all", response_model=List[FlockResponse])
-async def list_flocks(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    stmt = select(Flock)
-    if current_user.role != UserRole.SUPER_ADMIN:
-        stmt = stmt.where(Flock.company_id == current_user.company_id)
-    result = await db.execute(stmt)
-    return result.scalars().all()
-
-
 @router.post("/sections/{section_id}/flocks", response_model=FlockResponse, status_code=status.HTTP_201_CREATED)
 async def create_flock(
     section_id: str,

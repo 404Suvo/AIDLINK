@@ -11,10 +11,12 @@ import {
   AlertTriangle,
   ArrowRight,
   Boxes,
+  Camera,
   Cpu,
   Droplets,
   Package,
   Sparkles,
+  Stethoscope,
   Thermometer,
   TrendingUp,
 } from "lucide-react";
@@ -72,6 +74,13 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-center gap-3">
             <Link
+              href="/health"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition-colors"
+            >
+              <Stethoscope className="w-4 h-4" />
+              AI Health
+            </Link>
+            <Link
               href="/monitoring"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-forest-600 hover:bg-forest-700 text-white text-sm font-semibold shadow-sm transition-colors"
             >
@@ -86,6 +95,35 @@ export default function DashboardPage() {
               Sensor Showcase
             </Link>
           </div>
+        </div>
+
+        {/* Mobile-First AI Health Assistant Quick Banner */}
+        <div className="bg-gradient-to-r from-emerald-800 to-forest-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shrink-0 text-emerald-300">
+              <Camera className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/30 text-emerald-200 border border-emerald-400/30">
+                  Mobile Camera Triage
+                </span>
+                <span className="text-xs text-emerald-200/80">Gemini 4 Multimodal</span>
+              </div>
+              <h2 className="text-lg font-bold mt-1 tracking-tight">PoultryCare AI Avian Health Assistant</h2>
+              <p className="text-xs sm:text-sm text-emerald-100/90 mt-0.5 max-w-2xl">
+                Point your smartphone camera at abnormal droppings, swollen eyes, or depressed posture to get instant clinical differential diagnosis and affordable treatment guidance.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/health"
+            className="w-full md:w-auto px-5 py-2.5 rounded-xl bg-white text-emerald-950 font-bold text-xs sm:text-sm shadow-md hover:bg-emerald-50 transition flex items-center justify-center gap-2 shrink-0"
+          >
+            <Stethoscope className="w-4 h-4 text-emerald-700" />
+            <span>Launch Camera Triage</span>
+            <ArrowRight className="w-4 h-4 text-emerald-700" />
+          </Link>
         </div>
 
         {/* KPI Cards Grid */}

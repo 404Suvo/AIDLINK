@@ -9,7 +9,6 @@ from app.models.identity import UserRole
 from app.security import decode_token
 from app.services.websocket_manager import ws_manager
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup initialization
@@ -38,6 +37,7 @@ if isinstance(origins, str):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -47,6 +47,16 @@ app.add_middleware(
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
 
+@app.get("/", tags=["Root"])
+async def root():
+    return {
+        "service": settings.PROJECT_NAME,
+        "status": "ONLINE",
+        "docs": f"{settings.API_V1_STR}/docs",
+    }
+
+
+@app.get("/health", tags=["Health"])
 @app.get("/api/v1/health", tags=["Health"])
 async def health_check():
     return {

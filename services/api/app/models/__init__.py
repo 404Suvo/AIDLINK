@@ -50,6 +50,14 @@ from app.models.inventory import (
     VerificationRecord,
     VerificationStatus,
 )
+from app.models.health import (
+    HealthCase,
+    HealthCaseSeverity,
+    HealthCaseStatus,
+    HealthMessage,
+    HealthMessageSender,
+    HealthReport,
+)
 
 __all__ = [
     "Base",
@@ -92,4 +100,10 @@ __all__ = [
     "VerificationStatus",
     "InventoryLedger",
     "LedgerTransactionType",
+    "HealthCase",
+    "HealthCaseSeverity",
+    "HealthCaseStatus",
+    "HealthMessage",
+    "HealthMessageSender",
+    "HealthReport",
 ]

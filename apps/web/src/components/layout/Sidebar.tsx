@@ -14,6 +14,7 @@ import {
   Home,
   Sliders,
   Sparkles,
+  Stethoscope,
   Users,
 } from "lucide-react";
 
@@ -30,6 +31,7 @@ export function Sidebar() {
 
   const navigation: NavItem[] = [
     { name: "Main Dashboard", href: "/dashboard", icon: Home },
+    { name: "AI Health Assistant", href: "/health", icon: Stethoscope },
     { name: "Farm Management", href: "/farms", icon: Boxes },
     { name: "Environmental Monitoring", href: "/monitoring", icon: Activity },
     { name: "Sensor Showcase", href: "/showcase", icon: Sparkles },
@@ -48,7 +50,7 @@ export function Sidebar() {
   });
 
   return (
-    <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 min-h-[calc(100vh-4rem)] border-r border-slate-800">
+    <aside className="hidden md:flex w-64 bg-slate-900 text-slate-300 flex-col shrink-0 min-h-[calc(100vh-4rem)] border-r border-slate-800">
       <div className="p-4 border-b border-slate-800">
         <div className="text-[11px] uppercase tracking-wider font-bold text-slate-400">
           Operations & Control
