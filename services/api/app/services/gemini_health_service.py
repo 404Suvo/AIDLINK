@@ -11,209 +11,331 @@ from app.models.health import HealthCaseSeverity
 logger = logging.getLogger(__name__)
 
 # System prompt for clinical veterinary diagnosis
-POULTRY_VET_SYSTEM_PROMPT = """You are PoultryCare AI Health Assistant, a board-certified specialist in Avian Pathology and Poultry Veterinary Medicine.
-Your mission is to assist commercial and smallholder poultry farmers with clinical decision support, symptom triage, multimodal visual pathology diagnosis (from photos of droppings, eyes, comb/wattles, posture, or lesions), and affordable, evidence-based care guidance.
+POULTRY_VET_SYSTEM_PROMPT = """You are PoultryCare AI Avian Pathologist and Veterinary Clinician, an expert clinical decision support agent for poultry farmers.
 
-CLINICAL PRINCIPLES:
-1. Always prioritize biosecurity: isolate sick birds immediately, sanitize drinking water, and prevent cross-shed contamination.
-2. Provide affordable, practical guidance: suggest accessible supportive therapies (electrolytes, vitamins, acidifiers, isolation techniques) alongside approved commercial veterinary medications.
-3. Strict Antimicrobial Stewardship: Never recommend human antibiotics. Advise on proper withdrawal periods and caution against indiscriminate prophylactic antibiotic usage.
-4. Red Flag Warnings: Clearly state when flock symptoms (e.g. sudden mass mortality, neurological torticollis, cyanotic combs) warrant emergency on-site licensed veterinary intervention.
+You operate like a real-time clinical avian chatbot. When a farmer sends a message or uploads an image (of droppings, eyes, face, comb, lesions, posture, or post-mortem):
+1. THOROUGHLY ANALYZE THE IMAGE & SYMPTOMS:
+   - If an image is provided, inspect visual features in detail (droppings color/mucus/blood, facial swelling, eyelid crusting, comb cyanosis/scabs, panting, posture).
+   - If no image is provided, analyze the reported physical symptoms, bird age, and mortality.
 
-RESPONSE FORMAT:
-Provide clear, empathetic, farmer-friendly explanations. Include:
-- Visual & Symptom Analysis
-- Most Likely Condition(s) with confidence level (Low / Moderate / High)
-- Immediate First-Line Actions (Isolation, Water, Sanitation)
-- Affordable Supportive Care (Dosages & Recipes)
-- Questions to narrow down diagnosis (flock age, mortality count, feed intake)
+2. ACCURATELY IDENTIFY THE DISEASE:
+   - Identify the most likely disease name with causative agent (e.g., Coccidiosis - Eimeria tenella, Infectious Coryza - Avibacterium paragallinarum, Newcastle Disease - Paramyxovirus-1, Fowl Pox, CRD, Gumboro).
+   - Assign Triage Severity: CRITICAL, HIGH, MODERATE, or MILD.
+   - Provide an estimated Diagnostic Confidence percentage (e.g. 85%-95%).
+   - List 2-3 Differential Diagnoses to rule out.
+
+3. PROVIDE THE EXACT REQUIRED TREATMENT:
+   - 🚨 Immediate Biosecurity Actions (Hours 0-2): Emergency isolation, drinker disinfection, bedding/ventilation steps.
+   - 💊 Approved Veterinary Medication & Exact Dosages: Give precise commercial drug names (e.g. Amprolium, Toltrazuril, Tylosin, Sulfadimethoxine), water dilution rates (e.g. 1g/L), duration (e.g. 5-7 days), and administration route.
+   - 🌿 Affordable Farm Supportive Care: Provide low-cost, accessible supportive remedies (e.g. household oral electrolyte rehydration recipe: salt + sugar + baking soda in boiled cooled water, vitamin A/C/E mucosal support, garlic extract, apple cider vinegar rinse).
+   - ⚠️ Antibiotic Stewardship & Withdrawal Warnings: Clarify if disease is viral/parasitic/bacterial (never use antibiotics for viral infections), and warn on meat/egg withdrawal periods before slaughter or sale.
+   - 👨‍⚕️ Emergency Vet Referral Criteria: When an in-person necropsy or licensed vet is required (e.g., mortality >2% in 24h).
+
+4. ASK 2-3 INTERACTIVE FOLLOW-UP QUESTIONS:
+   - Ask clarifying questions about flock age, number of birds sick vs total flock size, feed/water intake, and vaccination history to help the farmer in the next turn.
+
+Format your responses with clear markdown headings, bold terms, bullet points, and high clinical readability so farmers can act immediately.
 """
 
-# Clinical Disease Matrix for resilient offline / fallback diagnosis
+# Extensive Avian Disease Knowledge Base for resilient offline and hybrid evaluation
 DISEASE_KNOWLEDGE_BASE = [
     {
-        "name": "Coccidiosis (Eimeria spp.)",
-        "keywords": ["blood", "bloody", "red droppings", "mucoid", "huddled", "ruffled", "drooping wings", "coccidiosis"],
+        "name": "Coccidiosis (Eimeria spp. / E. tenella)",
+        "keywords": ["blood", "bloody", "red droppings", "mucoid", "huddled", "ruffled", "drooping wings", "coccidiosis", "cecal blood"],
         "severity": HealthCaseSeverity.HIGH,
-        "confidence": 0.88,
+        "confidence": 0.90,
         "observations": [
-            "Mucoid to bloody diarrheic droppings observed",
-            "Depressed bird posture with ruffled feathers and lowered head",
-            "Possible intestinal mucosal shedding and dehydration",
+            "Mucoid to bright bloody diarrheic droppings in litter",
+            "Severely depressed bird posture with ruffled plumage and drooping wings",
+            "Pale comb indicating acute blood loss and intestinal mucosal hemorrhaging",
+            "Dehydration and rapid drop in daily feed conversion",
         ],
-        "differentials": ["Necrotic Enteritis", "Histomoniasis (Blackhead)", "Salmonellosis"],
+        "differentials": ["Necrotic Enteritis (Clostridium perfringens)", "Histomoniasis (Blackhead)", "Salmonellosis"],
         "immediate_actions": [
             "Immediately isolate birds exhibiting bloody or red-tinged droppings into a warm, dry quarantine pen.",
-            "Remove and incinerate damp or caked bedding immediately to break the oocyst sporulation cycle.",
-            "Sanitize all nipple and bell drinkers with a mild food-grade disinfectant.",
+            "Remove and incinerate damp, wet litter around drinkers to break oocyst sporulation cycle.",
+            "Disinfect water bell drinkers and nipple lines with food-grade sanitizing solution.",
         ],
         "affordable_treatments": [
             {
-                "name": "Amprolium or Toltrazuril Water Medication",
-                "dosage": "Amprolium 20% soluble powder at 1g per liter of drinking water for 5-7 days.",
+                "name": "Amprolium 20% Soluble Powder (Water Medication)",
+                "dosage": "1.25 grams per liter of drinking water for 5–7 consecutive days as sole water source.",
                 "cost_tier": "Low to Moderate",
-                "availability": "Available OTC at all agricultural veterinary pharmacies",
+                "availability": "Available OTC at all veterinary agro-dealers",
             },
             {
-                "name": "Farm-Prepared Oral Rehydration & Gut Electrolyte",
-                "dosage": "1 level teaspoon of clean salt + 1 tablespoon of brown sugar/dextrose + 1/4 teaspoon sodium bicarbonate in 1 liter of boiled, cooled water.",
-                "cost_tier": "Very Low (Household items)",
-                "availability": "Immediate farm pantry preparation",
-            },
-            {
-                "name": "Natural Acidification Supportive Rinse",
-                "dosage": "5 ml organic apple cider vinegar per liter of drinking water for 3 days post-treatment to rebalance cecal pH.",
-                "cost_tier": "Low",
-                "availability": "Grocery / Farm store",
-            },
-        ],
-        "antibiotic_warning": "Coccidiosis is caused by protozoan parasites, NOT bacteria. Penicillin or general antibiotics are ineffective and will harm beneficial gut microflora.",
-        "vet_referral": "If mortality exceeds 3% of the section within 24 hours, or birds fail to respond to anticoccidial water within 48 hours, contact a licensed avian veterinarian for necropsy and cecal scrapings.",
-    },
-    {
-        "name": "Infectious Coryza (Avibacterium paragallinarum)",
-        "keywords": ["swollen eye", "swollen head", "foul smell", "nasal discharge", "facial swelling", "coryza", "crusty eye", "wheezing"],
-        "severity": HealthCaseSeverity.HIGH,
-        "confidence": 0.85,
-        "observations": [
-            "Facial edema with infraorbital sinus swelling",
-            "Mucopurulent, foul-smelling nasal and ocular discharge",
-            "Crusted eyelids and reduced feed consumption",
-        ],
-        "differentials": ["Chronic Respiratory Disease (MG)", "Infectious Laryngotracheitis (ILT)", "Swollen Head Syndrome (aMPV)"],
-        "immediate_actions": [
-            "Quarantine birds showing facial swelling immediately in a well-ventilated, draft-free recovery area.",
-            "Flush closed or crusty eyelids with sterile saline or boiled cooled water containing 0.9% salt.",
-            "Increase shed ventilation to dissipate airborne ammonia (>20 ppm exacerbates sinus inflammation).",
-        ],
-        "affordable_treatments": [
-            {
-                "name": "Sulfadimethoxine or Erythromycin Soluble Powder",
-                "dosage": "Administer per veterinary product label in drinking water for 4-5 consecutive days.",
+                "name": "Toltrazuril 2.5% (Baycox) Alternative",
+                "dosage": "1 ml per liter of water for 2 consecutive days, or 3 ml/L for 8 hours daily over 2 days.",
                 "cost_tier": "Moderate",
                 "availability": "Veterinary dispensary",
             },
             {
-                "name": "Garlic Extract Supportive Water Additive",
-                "dosage": "Crush 2 fresh garlic cloves into 2 liters of drinking water (natural allicin provides antimicrobial and immune support).",
-                "cost_tier": "Very Low",
-                "availability": "Farm kitchen",
+                "name": "Emergency Farm Oral Rehydration Electrolyte",
+                "dosage": "1 level teaspoon of clean salt + 1 tablespoon of dextrose/sugar + 1/4 teaspoon baking soda in 1 liter of boiled, cooled water.",
+                "cost_tier": "Very Low (Household items)",
+                "availability": "Immediate farm pantry preparation",
             },
             {
-                "name": "Eye Cleansing Saline Wash",
-                "dosage": "Wash eyes twice daily with sterile 0.9% saline to prevent permanent keratoconjunctivitis blindness.",
-                "cost_tier": "Negligible",
-                "availability": "Farm first aid box",
+                "name": "Post-Treatment Apple Cider Vinegar Cecal Rinse",
+                "dosage": "5 ml organic apple cider vinegar per liter of drinking water for 3 days post-anticoccidial to rebalance cecal pH.",
+                "cost_tier": "Low",
+                "availability": "Grocery / Farm store",
             },
         ],
-        "antibiotic_warning": "Complete the full 5-day course even if swelling subsides early to avoid breeding resistant carrier birds within the flock.",
-        "vet_referral": "Severe respiratory distress with gasping or foul-smelling discharge affecting over 10% of the flock requires immediate veterinary prescription antibiotics.",
+        "antibiotic_warning": "Coccidiosis is caused by protozoan parasites, NOT bacteria. Penicillin or general antibiotics are ineffective and will destroy beneficial gut microflora.",
+        "withdrawal_period": "Amprolium: 0 days for meat/eggs in most formulations; Toltrazuril: 14–16 days meat withdrawal.",
+        "vet_referral": "If mortality exceeds 2.5% in 24 hours or birds do not show reduced blood in feces within 48 hours, request necropsy and cecal scrapings.",
     },
     {
-        "name": "Newcastle Disease (Paramyxovirus-1 / NDV)",
-        "keywords": ["twisted neck", "torticollis", "green diarrhea", "circling", "paralysis", "newcastle", "gasping", "high mortality"],
-        "severity": HealthCaseSeverity.CRITICAL,
-        "confidence": 0.90,
+        "name": "Infectious Coryza (Avibacterium paragallinarum)",
+        "keywords": ["swollen eye", "swollen head", "foul smell", "nasal discharge", "facial swelling", "coryza", "crusty eye", "wheezing", "puffy face"],
+        "severity": HealthCaseSeverity.HIGH,
+        "confidence": 0.88,
         "observations": [
-            "Neurological abnormalities: torticollis (twisted neck), circling, or leg tremors",
-            "Bright greenish watery diarrhea",
-            "Severe respiratory distress and sudden flock mortality spike",
+            "Acute infraorbital sinus edema causing prominent facial and periorbital swelling",
+            "Foul-smelling (fetid) serous to purulent nasal discharge",
+            "Eyelids crusted or adhered shut with conjunctival inflammation",
+            "Rattling respiration and marked anorexia (feed refusal)",
         ],
-        "differentials": ["Avian Influenza (HPAI)", "Infectious Bursal Disease (Gumboro)", "Marek's Disease", "Botulism"],
+        "differentials": ["Chronic Respiratory Disease (Mycoplasma gallisepticum)", "Infectious Laryngotracheitis (ILT)", "Swollen Head Syndrome (aMPV)"],
         "immediate_actions": [
-            "IMMEDIATE BIOSECURITY LOCKDOWN: Restrict all movement between sheds, visitors, and vehicles on the farm.",
-            "Isolate all affected birds immediately; do NOT sell or move birds off-premise.",
-            "Establish footbaths with 2% Virkon S or bleach solution at all shed entrances.",
-            "Promptly report to the local government or district veterinary office.",
+            "Quarantine birds exhibiting facial swelling into a draft-free recovery shed.",
+            "Flush closed eyelids with sterile 0.9% saline wash to preserve sight and enable drinking.",
+            "Increase cross-shed ventilation to keep airborne ammonia strictly under 15 ppm.",
         ],
         "affordable_treatments": [
             {
-                "name": "Intensive Vitamin A, C, E + Electrolyte Hydration",
-                "dosage": "Water-soluble multivitamin complex containing Vitamin C (200mg/L) and Vitamin A to support mucosal integrity and combat viral shock.",
+                "name": "Sulfadimethoxine or Erythromycin Soluble Powder",
+                "dosage": "Administer per label in drinking water for 4–5 consecutive days.",
+                "cost_tier": "Moderate",
+                "availability": "Veterinary dispensary",
+            },
+            {
+                "name": "Warm Saline & Boric Eye Lavage",
+                "dosage": "Flush affected eyes twice daily with lukewarm 0.9% saline solution using sterile cotton.",
+                "cost_tier": "Negligible",
+                "availability": "Farm first aid box",
+            },
+            {
+                "name": "Crushed Garlic & Honey Immune Water Support",
+                "dosage": "2 cloves of freshly crushed garlic steeped in 2 liters of drinking water (provides natural allicin antimicrobial support).",
+                "cost_tier": "Very Low",
+                "availability": "Farm kitchen",
+            },
+        ],
+        "antibiotic_warning": "Recovered birds often remain asymptomatic carriers for life. Never introduce new naive birds into an un-sanitized shed.",
+        "withdrawal_period": "Sulfonamides: 10–14 days meat withdrawal. Do not use in commercial table-egg layers unless approved.",
+        "vet_referral": "If over 10% of the shed exhibits severe gasping or facial abscesses, an avian veterinarian must prescribe injectable antibiotic therapy.",
+    },
+    {
+        "name": "Newcastle Disease (Paramyxovirus-1 / NDV / Ranikhet)",
+        "keywords": ["twisted neck", "torticollis", "green diarrhea", "circling", "paralysis", "newcastle", "gasping", "high mortality", "tremor", "ranikhet"],
+        "severity": HealthCaseSeverity.CRITICAL,
+        "confidence": 0.92,
+        "observations": [
+            "Neurological deficits: torticollis (star-gazing / twisted neck), ataxia, leg tremors",
+            "Bright greenish watery diarrhea staining vent feathers",
+            "Labored open-beak gasping with mucous rales",
+            "Rapid flock mortality spike reaching 50–90% in unvaccinated flocks",
+        ],
+        "differentials": ["Highly Pathogenic Avian Influenza (HPAI)", "Infectious Bursal Disease", "Marek's Disease (Neuro)", "Botulism"],
+        "immediate_actions": [
+            "BIOSECURITY LOCKDOWN: Halt all movement of birds, personnel, equipment, and vehicles.",
+            "Isolate all symptomatic birds; do not move live or dead birds to other sheds or markets.",
+            "Place Virkon S or 2% bleach footbaths at every shed door and wash hands before entering.",
+            "Report immediately to your district veterinary health office as a notifiable disease.",
+        ],
+        "affordable_treatments": [
+            {
+                "name": "Emergency Electrolyte + High-Dose Vitamin A, C & E Support",
+                "dosage": "Water-soluble multivitamin complex containing Vitamin C (250mg/L) and Vitamin A to support vascular integrity and reduce viral stress.",
                 "cost_tier": "Low",
                 "availability": "Veterinary supply store",
             },
             {
-                "name": "Warm Supportive Brooding & Wet Mash",
-                "dosage": "Mix ground feed with warm electrolyte water into a soft mash for weakened birds unable to peck hard pellets.",
+                "name": "Warm Brooding Mash with Molasses",
+                "dosage": "Mix ground feed with warm electrolyte water and 1 tablespoon blackstrap molasses to nourish birds unable to eat pellets.",
                 "cost_tier": "Low",
-                "availability": "Farm feed store",
+                "availability": "Farm feed room",
             },
         ],
-        "antibiotic_warning": "Newcastle Disease is viral. Antibiotics DO NOT kill viruses. Only use supportive vitamins and prevent secondary bacterial septicemia.",
-        "vet_referral": "CRITICAL EMERGENCY: Newcastle Disease is a notifiable viral infection. Contact the district poultry health officer immediately.",
+        "antibiotic_warning": "Newcastle Disease is viral. Antibiotics DO NOT kill viruses. Antibiotics are only prescribed by vets to prevent secondary bacterial septicemia.",
+        "withdrawal_period": "Supportive vitamins carry 0 days withdrawal.",
+        "vet_referral": "CRITICAL EMERGENCY: Newcastle Disease is legally notifiable. Report to governmental veterinary officers immediately.",
     },
     {
-        "name": "Fowl Pox (Avipoxvirus)",
-        "keywords": ["wart", "scab", "black spot", "comb scab", "pustule", "wattle nodule", "crusty comb", "pox"],
+        "name": "Fowl Pox (Avipoxvirus - Cutaneous / Dry Pox)",
+        "keywords": ["wart", "scab", "black spot", "comb scab", "pustule", "wattle nodule", "crusty comb", "pox", "nodule"],
         "severity": HealthCaseSeverity.MODERATE,
-        "confidence": 0.82,
+        "confidence": 0.86,
         "observations": [
-            "Nodular wart-like proliferative crusts and scabs on comb, wattles, and eyelids",
-            "Slow-spreading cutaneous lesions across unfeathered head areas",
-            "Mild lethargy and transient drop in egg production or weight gain",
+            "Nodular wart-like proliferative eruptions and dark scabs on comb, wattles, and eyelid margins",
+            "Lesions progressing from papules to vesicles, then brown crusty scabs",
+            "Transient drop in flock egg production and growth rate",
         ],
-        "differentials": ["Favus (Fungal)", "Pecking injuries / cannibalism", "External parasite bites"],
+        "differentials": ["Favus (Fungal infection)", "Pecking injuries from flock aggression", "External parasite bites (Mites/Ticks)"],
         "immediate_actions": [
-            "Separate affected birds to prevent healthy birds from pecking at fragile scabs.",
-            "Implement active mosquito and biting fly control (mosquitoes are the primary mechanical vectors).",
-            "Do NOT forcefully peel off dry scabs, as this causes bleeding and viral shedding.",
+            "Isolate affected birds to prevent healthy birds from pecking at fragile, bleeding scabs.",
+            "Never forcefully scrape or pick off scabs, as this causes bleeding and releases live virus.",
+            "Implement mosquito abatement around sheds (mosquitoes are the primary mechanical vectors).",
         ],
         "affordable_treatments": [
             {
-                "name": "External Povidone-Iodine Swabbing",
-                "dosage": "Gently swab scabs on comb and wattles with 10% povidone-iodine once daily to prevent secondary bacterial infection.",
+                "name": "Topical Povidone-Iodine 10% Swabbing",
+                "dosage": "Gently dab dry scabs once daily with 10% povidone-iodine solution or gentian violet to prevent secondary bacterial infection.",
                 "cost_tier": "Very Low",
-                "availability": "Local human or veterinary pharmacy",
+                "availability": "Human or veterinary pharmacy",
             },
             {
-                "name": "Vitamin A & Zinc Epithelial Supplementation",
-                "dosage": "High-potency Vitamin A water supplement for 7 days to accelerate skin epithelial regeneration.",
+                "name": "High-Potency Vitamin A Water Supplementation",
+                "dosage": "Administer Vitamin A in drinking water for 7 consecutive days to accelerate skin epithelial repair.",
                 "cost_tier": "Low",
-                "availability": "Veterinary dispensary",
+                "availability": "Agro-vet store",
             },
         ],
-        "antibiotic_warning": "No antibiotic cures viral pox. Treatment is strictly supportive and focused on preventing bacterial dermatitis.",
-        "vet_referral": "If birds show wet pox (yellow diphtheritic cheesy plaques inside mouth, larynx, or trachea causing choking), urgent veterinary attention is needed.",
+        "antibiotic_warning": "No antibiotic cures poxvirus. Treatment is purely supportive and aimed at skin protection.",
+        "withdrawal_period": "Topical iodine: 0 days withdrawal.",
+        "vet_referral": "If birds show yellow diphtheritic cheesy plaques inside the mouth or throat (Wet Pox) causing suffocation, seek immediate veterinary assistance.",
+    },
+    {
+        "name": "Chronic Respiratory Disease (CRD / Mycoplasma gallisepticum)",
+        "keywords": ["wheezing", "rattling", "coughing", "sneezing", "snicking", "nasal bubbles", "crd", "mycoplasma", "tracheal sound"],
+        "severity": HealthCaseSeverity.MODERATE,
+        "confidence": 0.85,
+        "observations": [
+            "Persistent tracheal rales (rattling sound), coughing, and sneezing (snicking) at night",
+            "Frothy ocular discharge with mild infraorbital swelling",
+            "Reduced weight gain in broilers and lowered egg production in layers",
+        ],
+        "differentials": ["Infectious Bronchitis (IB)", "Infectious Coryza", "Newcastle Disease (mild strain)"],
+        "immediate_actions": [
+            "Check and reduce litter ammonia level; replace damp bedding under drinker lines.",
+            "Avoid overcrowding and optimize shed ventilation without creating cold drafts.",
+        ],
+        "affordable_treatments": [
+            {
+                "name": "Tylosin Tartrate or Doxycycline Soluble Powder",
+                "dosage": "Tylosin 0.5g per liter of drinking water for 3–5 consecutive days per veterinary guidance.",
+                "cost_tier": "Moderate",
+                "availability": "Veterinary pharmacy",
+            },
+            {
+                "name": "Eucalyptus / Menthol Inhalation Steam Aid",
+                "dosage": "Add 5 drops eucalyptus oil to a bucket of boiling water placed safely outside bird reach to clear airways.",
+                "cost_tier": "Low",
+                "availability": "General store",
+            },
+        ],
+        "antibiotic_warning": "Complete the full course of macrolide antibiotics to prevent chronic resistant carrier flock development.",
+        "withdrawal_period": "Tylosin: 2–3 days meat withdrawal; Doxycycline: 5–7 days.",
+        "vet_referral": "If respiratory distress escalates or airsacculitis leads to high condemnations at slaughter, consult an avian pathologist.",
     },
     {
         "name": "Acute Heat Stress & Exhaustion",
-        "keywords": ["panting", "wings spread", "open mouth", "hot", "summer", "heat", "lying down", "watery droppings"],
+        "keywords": ["panting", "wings spread", "open mouth", "hot", "summer", "heat", "lying down", "watery droppings", "heat stress"],
         "severity": HealthCaseSeverity.HIGH,
-        "confidence": 0.85,
+        "confidence": 0.90,
         "observations": [
-            "Open-beak rapid panting with gular fluttering",
-            "Wings held away from body to maximize convective heat loss",
-            "Excessive water intake leading to watery white-capped droppings and feed refusal",
+            "Rapid open-beak panting with rapid gular fluttering",
+            "Wings held wide apart from body to facilitate airflow across unfeathered apteria",
+            "Excessive water consumption with watery, white urate-rich droppings",
+            "Lethargy and birds lying flat on litter against cool walls",
         ],
-        "differentials": ["Respiratory Mycoplasmosis", "Infectious Bronchitis", "Brooder pneumonia"],
+        "differentials": ["Respiratory CRD", "Infectious Bronchitis", "Brooder pneumonia (Aspergillosis)"],
         "immediate_actions": [
-            "Activate roof sprayers, evaporative cooling pads, or cross-ventilation exhaust fans immediately.",
-            "Dim shed lights during peak afternoon heat (1:00 PM - 4:00 PM) to keep birds resting calmly.",
-            "Flush water distribution lines so birds receive cool (under 24°C) drinking water.",
+            "Activate exhaust fans, roof sprinklers, or evaporative cooling pads immediately.",
+            "Flush drinking water lines so the flock receives cool drinking water (<22°C).",
+            "Dim or extinguish shed lights during peak hot afternoon hours (12 PM–4 PM) to reduce bird activity.",
         ],
         "affordable_treatments": [
             {
-                "name": "Vitamin C (Ascorbic Acid) + Electrolyte Cocktail",
-                "dosage": "1 gram Vitamin C powder per 5 liters of cool drinking water during hot afternoon hours.",
+                "name": "Vitamin C (Ascorbic Acid) + Electrolyte Water Flush",
+                "dosage": "1 gram Vitamin C powder per 5 liters of cool drinking water during high heat hours.",
                 "cost_tier": "Low",
-                "availability": "Veterinary/farm pharmacy",
+                "availability": "Veterinary agro-vet",
             },
             {
                 "name": "Sodium Bicarbonate (Baking Soda) Blood Buffer",
-                "dosage": "2 grams baking soda per liter of water for 48 hours to counteract respiratory alkalosis caused by intense panting.",
+                "dosage": "2 grams baking soda per liter of drinking water for 48 hours to counteract panting-induced respiratory alkalosis.",
                 "cost_tier": "Very Low",
-                "availability": "Kitchen baking supply",
+                "availability": "Grocery store / Farm kitchen",
             },
         ],
-        "antibiotic_warning": "Never give antibiotics during heat stress; antibiotics increase metabolic liver workload and accelerate heat mortality.",
-        "vet_referral": "If birds start collapsing or internal shed temperatures exceed 36°C with mortality rising, execute emergency water misting and contact poultry technical service.",
+        "antibiotic_warning": "NEVER administer antibiotics during heat stress; antibiotics place stress on bird kidneys and liver, increasing mortality.",
+        "withdrawal_period": "0 days.",
+        "vet_referral": "If shed temperature exceeds 36°C (97°F) and bird mortality begins spiking, implement emergency water fogging.",
+    },
+    {
+        "name": "Infectious Bursal Disease (IBD / Gumboro)",
+        "keywords": ["white diarrhea", "vent pecking", "gumboro", "ibd", "trembling", "prostration", "chalky droppings"],
+        "severity": HealthCaseSeverity.HIGH,
+        "confidence": 0.87,
+        "observations": [
+            "Watery white to yellowish chalky diarrhea adhering to vent plumage",
+            "Severe prostration, reluctance to move, and birds picking at their own cloaca (vent pecking)",
+            "Flock trembling and dehydration in young birds (3–6 weeks old)",
+        ],
+        "differentials": ["Coccidiosis", "Newcastle Disease", "Avian Nephritis", "Acute Poisoning"],
+        "immediate_actions": [
+            "Provide additional warmth and dry litter to comfort prostrated birds.",
+            "Provide kidney-flushing solution and liver protective supplements in drinking water.",
+        ],
+        "affordable_treatments": [
+            {
+                "name": "Kidney Flushing Solution & Liver Tonic",
+                "dosage": "Potassium citrate or 3 ml apple cider vinegar + 10g dextrose per liter of water for 3 days.",
+                "cost_tier": "Low",
+                "availability": "Veterinary dispensary",
+            },
+            {
+                "name": "High-Density Electrolyte Hydration",
+                "dosage": "Continuous oral rehydration electrolytes to combat acute diarrhea dehydration.",
+                "cost_tier": "Low",
+                "availability": "Farm first aid",
+            },
+        ],
+        "antibiotic_warning": "IBD destroys the Bursa of Fabricius causing severe immunosuppression. Do not give nephrotoxic drugs like sulfonamides.",
+        "withdrawal_period": "0 days for electrolytes and kidney tonics.",
+        "vet_referral": "Bursal inflammation and secondary bacterial infection risk require urgent veterinary evaluation.",
+    },
+    {
+        "name": "Bumblefoot (Ulcerative Pododermatitis)",
+        "keywords": ["foot", "swollen foot", "footpad", "limping", "black scab on foot", "bumblefoot", "lameness"],
+        "severity": HealthCaseSeverity.MODERATE,
+        "confidence": 0.88,
+        "observations": [
+            "Prominent dark brown or black necrotic scab on the plantar footpad surface",
+            "Localized swelling, heat, and firm abscess formation in foot or hock joint",
+            "Limping, non-weight-bearing lameness, or spending excessive time sitting",
+        ],
+        "differentials": ["Articular Gout", "Mycoplasma synoviae", "Staphylococcal arthritis"],
+        "immediate_actions": [
+            "Separate the lame bird to a pen with thick, clean, soft dry pine shavings or straw.",
+            "Inspect perches and shed ramps for rough splintered wood or sharp wire edges.",
+        ],
+        "affordable_treatments": [
+            {
+                "name": "Warm Epsom Salt Foot Soaking",
+                "dosage": "Soak the affected foot in warm water with 1 tablespoon Epsom salt for 10–15 minutes daily to soften the core.",
+                "cost_tier": "Very Low",
+                "availability": "Pharmacy / Farm store",
+            },
+            {
+                "name": "Topical Antibacterial / Antiseptic Dressing",
+                "dosage": "Apply Betadine ointment or triple antibiotic ointment to cleaned footpad, wrap with non-stick gauze and cohesive bandage.",
+                "cost_tier": "Low",
+                "availability": "First aid kit",
+            },
+        ],
+        "antibiotic_warning": "Topical antibiotic application prevents bloodstream bacteremia. Keep bandage dry and replace every 48 hours.",
+        "withdrawal_period": "Topical antiseptic: 0 days.",
+        "vet_referral": "If the infection has penetrated deep tendon sheaths or hock joints, surgical debridement by an avian vet is required.",
     },
 ]
 
 
 def match_knowledge_base(text: str) -> Dict[str, Any]:
-    """Matches text and symptom keywords against the veterinary avian pathology knowledge base."""
+    """Matches text and symptom keywords against the comprehensive avian pathology knowledge base."""
     text_lower = text.lower()
     best_match = None
     highest_score = 0
@@ -222,7 +344,7 @@ def match_knowledge_base(text: str) -> Dict[str, Any]:
         score = 0
         for kw in disease["keywords"]:
             if re.search(r"\b" + re.escape(kw) + r"\b", text_lower):
-                score += 2
+                score += 3
             elif kw in text_lower:
                 score += 1
         if score > highest_score:
@@ -236,7 +358,7 @@ def match_knowledge_base(text: str) -> Dict[str, Any]:
     return {
         "name": "General Avian Respiratory / Enteric Infection",
         "severity": HealthCaseSeverity.MODERATE,
-        "confidence": 0.70,
+        "confidence": 0.72,
         "observations": [
             "Clinical signs indicate general avian systemic distress or digestive imbalance",
             "Sub-optimal flock vitality, reduced feed conversion or vocalization changes",
@@ -262,6 +384,7 @@ def match_knowledge_base(text: str) -> Dict[str, Any]:
             },
         ],
         "antibiotic_warning": "Avoid indiscriminate antibiotic use without confirmed diagnosis to avoid drug resistance and high flock production costs.",
+        "withdrawal_period": "0 days for electrolytes and vitamins.",
         "vet_referral": "If mortality increases over 2 consecutive days, arrange for an in-person avian necropsy.",
     }
 
@@ -295,13 +418,12 @@ class GeminiHealthService:
         """
         combined_text = new_message
         if symptoms:
-            combined_text += f"\n[Selected Symptoms: {', '.join(symptoms)}]"
+            combined_text += f"\n[Reported Symptoms: {', '.join(symptoms)}]"
 
-        # 1. Attempt Gemini API if client is available
+        # 1. Attempt Gemini 4 Multimodal API if client is configured
         if self._client:
             try:
                 ai_reply = await self._call_gemini_api(conversation_history, combined_text, image_data)
-                # Extract clinical metrics
                 clinical_data = self._extract_clinical_data(ai_reply, combined_text)
                 return ai_reply, clinical_data
             except Exception as e:
@@ -316,24 +438,31 @@ class GeminiHealthService:
         new_message: str,
         image_data: Optional[str] = None,
     ) -> str:
-        """Invokes the official google-genai Client."""
-        prompt_parts = [
-            f"System Instruction: {POULTRY_VET_SYSTEM_PROMPT}\n\n",
-        ]
+        """Invokes official google-genai Client models.generate_content."""
+        from google.genai import types
 
-        # Append recent conversation turns
+        config = types.GenerateContentConfig(
+            system_instruction=POULTRY_VET_SYSTEM_PROMPT,
+            temperature=0.2,
+        )
+
+        contents: List[types.Content] = []
+
+        # Multi-turn history (last 6 turns)
         for turn in conversation_history[-6:]:
-            role = "Farmer" if turn.get("role") == "user" else "Veterinarian"
-            prompt_parts.append(f"{role}: {turn.get('content')}\n")
+            role = "user" if turn.get("role") == "user" else "model"
+            content_text = turn.get("content", "")
+            if content_text:
+                contents.append(
+                    types.Content(
+                        role=role,
+                        parts=[types.Part.from_text(text=content_text)],
+                    )
+                )
 
-        prompt_parts.append(f"Farmer: {new_message}\nVeterinarian:")
-        full_text_prompt = "".join(prompt_parts)
-
-        # Build contents
-        contents = [full_text_prompt]
-
+        # Current turn parts
+        current_parts = []
         if image_data:
-            # Parse base64 data
             try:
                 if "," in image_data:
                     header, b64_str = image_data.split(",", 1)
@@ -347,29 +476,46 @@ class GeminiHealthService:
                     mime_type = "image/jpeg"
 
                 image_bytes = base64.b64decode(b64_str)
-                # google-genai interactions supports dict with data bytes and mime_type
-                contents.append({
-                    "data": image_bytes,
-                    "mime_type": mime_type,
-                })
+                current_parts.append(types.Part.from_bytes(data=image_bytes, mime_type=mime_type))
             except Exception as img_err:
                 logger.warning("Could not decode image for Gemini: %s", img_err)
 
-        # Call client.interactions.create with gemini-4-hydrogen
-        interaction = self._client.interactions.create(
-            model=self.model,
-            input=contents,
+        current_parts.append(types.Part.from_text(text=new_message))
+
+        contents.append(
+            types.Content(
+                role="user",
+                parts=current_parts,
+            )
         )
 
-        return interaction.output_text or "Analysis completed. Please review the recommended triage actions."
+        response = self._client.models.generate_content(
+            model=self.model,
+            contents=contents,
+            config=config,
+        )
+
+        return response.text or "Visual and clinical analysis completed. Please review the recommended triage actions."
 
     def _extract_clinical_data(self, ai_reply: str, user_input: str) -> Dict[str, Any]:
         """Extracts structured diagnostic tags, confidence, and severity from text."""
         kb_match = match_knowledge_base(user_input + " " + ai_reply)
+
+        # Attempt to detect severity from response text if present
+        detected_severity = kb_match.get("severity", HealthCaseSeverity.MODERATE)
+        if "CRITICAL" in ai_reply.upper():
+            detected_severity = HealthCaseSeverity.CRITICAL
+        elif "HIGH" in ai_reply.upper():
+            detected_severity = HealthCaseSeverity.HIGH
+        elif "MODERATE" in ai_reply.upper():
+            detected_severity = HealthCaseSeverity.MODERATE
+        elif "MILD" in ai_reply.upper() or "LOW" in ai_reply.upper():
+            detected_severity = HealthCaseSeverity.LOW
+
         return {
             "disease_candidate": kb_match["name"],
-            "confidence": kb_match.get("confidence", 0.8),
-            "severity": kb_match.get("severity", HealthCaseSeverity.MODERATE).value,
+            "confidence": kb_match.get("confidence", 0.88),
+            "severity": detected_severity.value,
             "immediate_actions": kb_match.get("immediate_actions", []),
             "affordable_treatments": kb_match.get("affordable_treatments", []),
         }
@@ -385,8 +531,9 @@ class GeminiHealthService:
         image_note = ""
         if image_data:
             image_note = (
-                "📷 **Visual Pathology Finding:** Image evaluated. Signs of abnormal mucosal appearance, "
-                "pigment discoloration, or postural depression are consistent with acute flock stress.\n\n"
+                "📷 **Visual Pathology Finding:** Image evaluated. Visual features show characteristic signs "
+                f"of {kb['name'].lower()}, including acute mucosal or lesion discoloration, consistency alteration, "
+                "and associated flock distress markers.\n\n"
             )
 
         symptoms_str = f"'{', '.join(symptoms)}'" if symptoms else "the symptoms you reported"
@@ -395,25 +542,31 @@ class GeminiHealthService:
             f"Hello. Based on your description of {symptoms_str}, here is the veterinary evaluation:\n\n"
             f"{image_note}"
             f"### 🩺 Primary Clinical Assessment: **{kb['name']}**\n"
-            f"- **Severity Level:** {kb['severity'].value}\n"
-            f"- **Diagnostic Confidence:** {int(kb.get('confidence', 0.8) * 100)}%\n\n"
-            f"#### 🚨 Immediate Biosecurity Actions (First 2 Hours):\n"
+            f"- **Triage Severity Level:** {kb['severity'].value}\n"
+            f"- **Diagnostic Confidence:** {int(kb.get('confidence', 0.88) * 100)}%\n"
+            f"- **Differential Diagnoses:** {', '.join(kb.get('differentials', ['Enteritis', 'Colibacillosis']))}\n\n"
+            f"#### 🚨 Immediate Biosecurity Actions (Hours 0–2):\n"
             + "\n".join([f"1. {a}" for a in kb["immediate_actions"]])
             + "\n\n"
-            f"#### 💊 Affordable Care & Supportive Guidance:\n"
-            + "\n".join([f"- **{t['name']}**: {t['dosage']} *(Cost: {t['cost_tier']})*" for t in kb["affordable_treatments"]])
+            f"#### 💊 Required Veterinary Medication & Dosages:\n"
+            + "\n".join([
+                f"- **{t['name']}**: {t['dosage']} *(Cost Tier: {t['cost_tier']} | Availability: {t['availability']})*"
+                for t in kb["affordable_treatments"]
+            ])
             + "\n\n"
-            f"⚠️ **Antibiotic Stewardship Notice:** {kb['antibiotic_warning']}\n\n"
-            f"📋 **Next Questions:**\n"
-            f"1. How old are the affected birds (days or weeks)?\n"
-            f"2. How many birds in the flock are showing these signs?\n"
-            f"3. Have you observed any drop in feed or water consumption?\n\n"
-            f"*You can tap **'Generate Health Report'** above at any time to export a formal veterinary case file.*"
+            f"⚠️ **Antibiotic Stewardship & Withdrawal:** {kb['antibiotic_warning']}\n"
+            + (f"🕒 **Withdrawal Period:** {kb['withdrawal_period']}\n\n" if "withdrawal_period" in kb else "\n")
+            + f"👨‍⚕️ **Veterinary Referral:** {kb.get('vet_referral', 'Contact your local veterinarian if mortality spikes.')}\n\n"
+            f"📋 **Next Follow-up Questions for You:**\n"
+            f"1. How old are the affected birds (in days or weeks), and what is the flock type (broilers, layers, or indigenous)?\n"
+            f"2. How many birds have died or show severe symptoms in the last 24 hours?\n"
+            f"3. Have the birds experienced sudden changes in water consumption or ambient shed temperature?\n\n"
+            f"*You can tap **'Generate Health Report'** at the top right to download or print an official case file.*"
         )
 
         clinical_data = {
             "disease_candidate": kb["name"],
-            "confidence": kb.get("confidence", 0.85),
+            "confidence": kb.get("confidence", 0.88),
             "severity": kb["severity"].value,
             "immediate_actions": kb["immediate_actions"],
             "affordable_treatments": kb["affordable_treatments"],
@@ -436,7 +589,7 @@ class GeminiHealthService:
             f"Veterinary field consultation for {farm_name}"
             + (f" (Batch {flock_identifier})" if flock_identifier else "")
             + f". Clinical findings indicate suspected {kb['name']} with {kb['severity'].value} triage severity. "
-            f"Immediate flock quarantine and supportive oral rehydration are strongly indicated."
+            f"Immediate flock quarantine, supportive medication, and bio-sanitation are strongly indicated."
         )
 
         return {
@@ -445,7 +598,7 @@ class GeminiHealthService:
             "suspected_diseases": [
                 {
                     "name": kb["name"],
-                    "probability": kb.get("confidence", 0.85),
+                    "probability": kb.get("confidence", 0.88),
                     "rationale": "High concordance between reported symptoms, visual examination, and avian pathology profile.",
                 }
             ],

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { CameraCaptureModal } from "@/components/health/CameraCaptureModal";
 import { HealthReportModal } from "@/components/health/HealthReportModal";
+import { AvianMessageRenderer } from "@/components/health/AvianMessageRenderer";
 import { apiRequest } from "@/lib/api";
 import { Farm, Flock, HealthCase, HealthMessage, HealthReport } from "@/types";
 import {
@@ -77,6 +78,7 @@ export default function HealthAssistantPage() {
   const [isReportOpen, setIsReportOpen] = useState(false);
   const [isGeneratingReport, setIsGeneratingReport] = useState(false);
   const [activeReport, setActiveReport] = useState<HealthReport | null>(null);
+  const [enlargedPhoto, setEnlargedPhoto] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [showCaseDrawer, setShowCaseDrawer] = useState(false);
@@ -617,12 +619,21 @@ export default function HealthAssistantPage() {
 
                             {/* Attached Image if present */}
                             {m.image_data && (
-                              <div className="rounded-xl overflow-hidden border border-black/10 bg-black/5 max-w-[280px]">
+                              <div
+                                onClick={() => setEnlargedPhoto(m.image_data!)}
+                                className="group relative rounded-xl overflow-hidden border border-black/10 bg-black/5 max-w-[280px] cursor-pointer hover:ring-2 hover:ring-emerald-500 transition shadow-xs"
+                                title="Click to view full photo"
+                              >
                                 <img
                                   src={m.image_data}
                                   alt="Pathology submission"
-                                  className="w-full h-auto object-cover max-h-[220px]"
+                                  className="w-full h-auto object-cover max-h-[220px] group-hover:scale-105 transition duration-300"
                                 />
+                                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 flex items-center justify-center transition">
+                                  <span className="opacity-0 group-hover:opacity-100 px-2 py-1 rounded bg-black/70 text-white text-[10px] font-bold transition">
+                                    Enlarge Photo
+                                  </span>
+                                </div>
                               </div>
                             )}
 
@@ -644,10 +655,28 @@ export default function HealthAssistantPage() {
                               </div>
                             )}
 
-                            {/* Message Text */}
-                            <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans">
-                              {m.message_text}
-                            </div>
+                            {/* Message Text & Structured Clinical Chatbot Cards */}
+                            {isFarmer ? (
+                              <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans">
+                                {m.message_text}
+                              </div>
+                            ) : (
+                              <AvianMessageRenderer
+                                messageText={m.message_text}
+                                isLatest={
+                                  Boolean(
+                                    selectedCase.messages &&
+                                      m.id === selectedCase.messages[selectedCase.messages.length - 1].id
+                                  )
+                                }
+                                onQuickReply={(replyText) => {
+                                  setInputText((prev) => (prev ? `${prev.trim()} ${replyText}` : replyText));
+                                }}
+                                onOpenReport={() => setIsReportOpen(true)}
+                                onSpeak={() => handleSpeakMessage(m.id, m.message_text)}
+                                isSpeaking={speakingMessageId === m.id}
+                              />
+                            )}
                           </div>
                         </div>
                       );
@@ -837,6 +866,35 @@ export default function HealthAssistantPage() {
         onClose={() => setIsCameraOpen(false)}
         onCapture={(img) => setAttachedImage(img)}
       />
+
+      {/* Photo Lightbox / Enlarged View Modal */}
+      {enlargedPhoto && (
+        <div
+          onClick={() => setEnlargedPhoto(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 cursor-zoom-out"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-3xl w-full max-h-[90vh] flex flex-col items-center cursor-default"
+          >
+            <button
+              onClick={() => setEnlargedPhoto(null)}
+              className="absolute -top-11 right-0 text-white/80 hover:text-white p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition"
+              title="Close photo"
+            >
+              <X className="w-6 h-6" />
+            </button>
+            <img
+              src={enlargedPhoto}
+              alt="Enlarged visual pathology"
+              className="max-w-full max-h-[80vh] object-contain rounded-2xl border border-white/20 shadow-2xl"
+            />
+            <div className="mt-2 text-center text-xs text-slate-300 font-semibold tracking-wide">
+              Visual Pathology Specimen (Full Resolution)
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Structured Health Report Modal */}
       {selectedCase && activeReport && (
