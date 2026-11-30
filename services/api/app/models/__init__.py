@@ -18,6 +18,8 @@ from app.models.hierarchy import (
 )
 from app.models.device import (
     Device,
+    DeviceAvailabilityLog,
+    DeviceCommand,
     DeviceConnectionStatus,
     SensorModule,
     SensorModuleType,

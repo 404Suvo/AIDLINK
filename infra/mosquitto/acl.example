@@ -1,13 +1,33 @@
-# Example Mosquitto ACL Configuration for PoultryCare
-# In production, mount this file and set 'acl_file /mosquitto/config/acl' in mosquitto.conf
+# ==============================================================================
+# Mosquitto Topic-Level Access Control List (ACL) for PoultryCare
+# Mount this file into Mosquitto container at /mosquitto/config/acl
+# ==============================================================================
 
-# Backend worker has read access to all device telemetry topics
+# Backend Worker Service Account
+# Has full read access to all device telemetry, availability, and command-acks,
+# and write access to publish commands to devices.
 user poultry_worker
 topic read poultrycare/v1/devices/+/telemetry
+topic read poultrycare/v1/devices/+/availability
+topic read poultrycare/v1/devices/+/command-ack
+topic write poultrycare/v1/devices/+/commands
 
-# Each ESP32 device is strictly restricted to publish to its own device topic only
+# ------------------------------------------------------------------------------
+# Per-Device Client Credentials & ACLs
+# Each ESP32 device is strictly isolated to its own device ID hierarchy.
+# Devices CANNOT publish or subscribe to telemetry or commands for any other device!
+# ------------------------------------------------------------------------------
+
+# Device: esp32-devkit-001
 user esp32-devkit-001
 topic write poultrycare/v1/devices/esp32-devkit-001/telemetry
+topic write poultrycare/v1/devices/esp32-devkit-001/availability
+topic read poultrycare/v1/devices/esp32-devkit-001/commands
+topic write poultrycare/v1/devices/esp32-devkit-001/command-ack
 
+# Device: esp32-devkit-002
 user esp32-devkit-002
 topic write poultrycare/v1/devices/esp32-devkit-002/telemetry
+topic write poultrycare/v1/devices/esp32-devkit-002/availability
+topic read poultrycare/v1/devices/esp32-devkit-002/commands
+topic write poultrycare/v1/devices/esp32-devkit-002/command-ack

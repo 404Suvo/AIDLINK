@@ -5,7 +5,7 @@ export type EntityStatus = "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 export type FlockStatus = "ACTIVE" | "HARVESTED" | "QUARANTINED" | "ARCHIVED";
 export type DeviceConnectionStatus = "AWAITING_FIRST_READING" | "ONLINE" | "OFFLINE" | "DISABLED";
 export type TelemetrySource = "PHYSICAL" | "SIMULATED";
-export type TelemetryMetric = "TEMPERATURE" | "HUMIDITY" | "LIGHT" | "SOIL_MOISTURE" | "SMOKE_GAS";
+export type TelemetryMetric = "TEMPERATURE" | "HUMIDITY" | "LIGHT" | "SOIL_MOISTURE" | "SMOKE_GAS" | "FLAME";
 export type AlertSeverity = "NORMAL" | "WARNING" | "CRITICAL";
 export type AlertStatus = "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
 export type AlertEventType = "TRIGGERED" | "ESCALATED" | "DE_ESCALATED" | "NORMALIZED_CONDITION" | "ACKNOWLEDGED" | "RESOLVED";
@@ -120,10 +120,29 @@ export interface LatestTelemetryOverview {
   humidity_pct?: number;
   light_lux?: number;
   soil_moisture_pct?: number;
+  soil_moisture_raw?: number;
+  smoke_raw?: number;
   smoke_gas_ppm?: number;
+  flame_detected?: boolean;
+  buzzer_state?: boolean;
+  sensor_status?: Record<string, string>;
+  connection_status?: DeviceConnectionStatus;
   last_reading_at?: string;
   has_physical_data: boolean;
   active_device_id?: string;
+}
+
+export interface DeviceCommand {
+  id: string;
+  device_id: string;
+  command_id: string;
+  command_type: string;
+  command_payload?: string | null;
+  requested_by?: string | null;
+  execution_status: string;
+  response_message?: string | null;
+  created_at: string;
+  acknowledged_at?: string | null;
 }
 
 export interface ThresholdConfig {

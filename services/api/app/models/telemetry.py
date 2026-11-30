@@ -16,6 +16,7 @@ class TelemetryMetric(str, enum.Enum):
     LIGHT = "LIGHT"
     SOIL_MOISTURE = "SOIL_MOISTURE"
     SMOKE_GAS = "SMOKE_GAS"
+    FLAME = "FLAME"
 
 
 class TelemetryReading(BaseModel):

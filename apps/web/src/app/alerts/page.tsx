@@ -190,7 +190,6 @@ export default function AlertsPage() {
             >
               <option value="ALL">All Sources</option>
               <option value="PHYSICAL">Physical Only</option>
-              <option value="SIMULATED">Simulated Only</option>
             </select>
           </div>
         </div>

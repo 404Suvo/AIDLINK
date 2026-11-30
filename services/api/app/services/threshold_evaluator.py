@@ -36,16 +36,19 @@ async def evaluate_reading_thresholds(
     result = await db.execute(stmt)
     config = result.scalar_one_or_none()
 
-    if not config:
-        return None, AlertSeverity.NORMAL
-
     # 2. Determine severity
-    if value <= config.critical_min or value >= config.critical_max:
-        severity = AlertSeverity.CRITICAL
-    elif value <= config.warning_min or value >= config.warning_max:
-        severity = AlertSeverity.WARNING
+    if metric == TelemetryMetric.FLAME:
+        # Prototype flame sensor safety logic
+        severity = AlertSeverity.CRITICAL if value > 0.5 else AlertSeverity.NORMAL
+    elif config:
+        if value <= config.critical_min or value >= config.critical_max:
+            severity = AlertSeverity.CRITICAL
+        elif value <= config.warning_min or value >= config.warning_max:
+            severity = AlertSeverity.WARNING
+        else:
+            severity = AlertSeverity.NORMAL
     else:
-        severity = AlertSeverity.NORMAL
+        return None, AlertSeverity.NORMAL
 
     # 3. Check for existing active alert for this location + metric + source
     alert_stmt = select(Alert).where(

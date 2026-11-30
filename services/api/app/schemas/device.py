@@ -47,3 +47,35 @@ class DeviceResponse(DeviceBase):
 
     class Config:
         from_attributes = True
+
+
+class DeviceCommandCreate(BaseModel):
+    command_type: str # BUZZER_ON, BUZZER_OFF, BUZZER_BEEP, DISPLAY_TEXT, SET_INTERVAL, RESTART
+    payload: Optional[dict] = None
+
+
+class DeviceCommandResponse(BaseModel):
+    id: str
+    device_id: str
+    command_id: str
+    command_type: str
+    command_payload: Optional[str] = None
+    requested_by: Optional[str] = None
+    execution_status: str
+    response_message: Optional[str] = None
+    created_at: datetime
+    acknowledged_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class DeviceAvailabilityResponse(BaseModel):
+    id: str
+    device_id: str
+    status: str
+    reason: Optional[str] = None
+    timestamp: datetime
+
+    class Config:
+        from_attributes = True

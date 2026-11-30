@@ -50,6 +50,10 @@ apps/web/build/
 *.db
 *.sqlite
 *.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+*.bak
 
 # Database / Docker volumes
 postgres_data/
@@ -58,9 +62,12 @@ mosquitto_log/
 
 # Firmware / Arduino / PlatformIO
 firmware/esp32_dht22/secrets.h
-firmware/esp32_dht22/.pio/
-firmware/esp32_dht22/.vscode/
-firmware/esp32_dht22/build/
+.pio/
+**/.pio/
+**/.vscode/
+firmware/**/.pio/
+firmware/**/.vscode/
+firmware/**/build/
 
 # Operating System & IDE
 .DS_Store

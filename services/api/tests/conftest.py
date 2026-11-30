@@ -18,7 +18,7 @@ from app.database import Base, get_db
 from app.main import app
 from app.models.identity import Company, CompanyStatus, User, UserRole
 from app.models.hierarchy import Farm, Shed, Section, Flock, EntityStatus, FlockStatus
-from app.models.device import Device, SensorModule, SensorModuleType
+from app.models.device import Device, DeviceAvailabilityLog, DeviceCommand, SensorModule, SensorModuleType
 from app.models.alert import ThresholdConfig
 from app.models.telemetry import TelemetryMetric
 from app.models.inventory import InventoryItem, ItemCategory, InventoryLedger, LedgerTransactionType

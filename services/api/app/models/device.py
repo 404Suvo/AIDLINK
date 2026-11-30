@@ -29,6 +29,8 @@ class Device(BaseModel):
     section = relationship("Section", back_populates="devices")
     telemetry_readings = relationship("TelemetryReading", back_populates="device", cascade="all, delete-orphan")
     sensor_modules = relationship("SensorModule", back_populates="device", cascade="all, delete-orphan")
+    commands = relationship("DeviceCommand", back_populates="device", cascade="all, delete-orphan")
+    availability_logs = relationship("DeviceAvailabilityLog", back_populates="device", cascade="all, delete-orphan")
 
     __table_args__ = (
         Index("ix_devices_company_enabled", "company_id", "is_enabled"),
@@ -41,6 +43,7 @@ class SensorModuleType(str, enum.Enum):
     LIGHT = "LIGHT"
     SOIL_MOISTURE = "SOIL_MOISTURE"
     SMOKE_GAS = "SMOKE_GAS"
+    FLAME = "FLAME"
 
 
 class SensorModule(BaseModel):
@@ -52,3 +55,30 @@ class SensorModule(BaseModel):
     is_physical = Column(Boolean, default=True, nullable=False)
 
     device = relationship("Device", back_populates="sensor_modules")
+
+
+class DeviceCommand(BaseModel):
+    __tablename__ = "device_commands"
+
+    device_id = Column(String(36), ForeignKey("devices.id", ondelete="CASCADE"), nullable=False, index=True)
+    command_id = Column(String(64), unique=True, nullable=False, index=True)
+    command_type = Column(String(64), nullable=False)
+    command_payload = Column(String(1024), nullable=True)
+    requested_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    execution_status = Column(String(32), default="PENDING", nullable=False) # PENDING, SENT, EXECUTED, REJECTED, FAILED
+    response_message = Column(String(512), nullable=True)
+    acknowledged_at = Column(DateTime, nullable=True)
+
+    device = relationship("Device", back_populates="commands")
+    user = relationship("User")
+
+
+class DeviceAvailabilityLog(BaseModel):
+    __tablename__ = "device_availability_logs"
+
+    device_id = Column(String(36), ForeignKey("devices.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String(32), nullable=False) # ONLINE, OFFLINE
+    reason = Column(String(128), nullable=True) # e.g. NORMAL_HEARTBEAT, LWT_DISCONNECT, MANUAL
+    timestamp = Column(DateTime, nullable=False)
+
+    device = relationship("Device", back_populates="availability_logs")

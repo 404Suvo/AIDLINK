@@ -13,7 +13,6 @@ import {
   Gauge,
   Home,
   Sliders,
-  Sparkles,
   Stethoscope,
   Users,
 } from "lucide-react";
@@ -34,7 +33,6 @@ export function Sidebar() {
     { name: "AI Health Assistant", href: "/health", icon: Stethoscope },
     { name: "Farm Management", href: "/farms", icon: Boxes },
     { name: "Environmental Monitoring", href: "/monitoring", icon: Activity },
-    { name: "Sensor Showcase", href: "/showcase", icon: Sparkles },
     { name: "Alerts Console", href: "/alerts", icon: AlertTriangle },
     { name: "Inventory & Supplies", href: "/inventory", icon: Gauge },
     { name: "Hardware & Devices", href: "/devices", icon: Cpu },
@@ -79,10 +77,10 @@ export function Sidebar() {
 
       <div className="p-4 border-t border-slate-800 text-xs text-slate-500">
         <div className="flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Mosquitto Broker: Connected</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-500" />
+          <span className="text-slate-400 font-medium">Physical IoT Network</span>
         </div>
-        <div className="mt-1 text-[11px] text-slate-500">v1.0.0 Production Prototype</div>
+        <div className="mt-1 text-[11px] text-slate-500 font-mono">ESP32 Telemetry Ready</div>
       </div>
     </aside>
   );
