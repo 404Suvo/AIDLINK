@@ -119,3 +119,52 @@ async def test_health_case_list_and_tenancy(
     assert list_res_b.status_code == 200
     cases_b = list_res_b.json()
     assert not any(c["id"] == created_id for c in cases_b)
+
+
+@pytest.mark.asyncio
+async def test_multilingual_health_consultation_support(
+    client: AsyncClient,
+    seed_test_data,
+):
+    login_admin = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "admin_a@test.local", "password": "TestPass123!"},
+    )
+    admin_headers = {"Authorization": f"Bearer {login_admin.json()['access_token']}"}
+
+    # 1. Create a Bengali consultation case
+    bn_case_payload = {
+        "title": "মুরগির রক্ত আমাশয় লক্ষণ",
+        "initial_message": "ব্রয়লার শেডে রক্তের মতো পাতলা পায়খানা ও মুরগিগুলো ঝিমাচ্ছে।",
+        "language": "bn",
+        "symptoms": ["Bloody Droppings", "Lethargy"],
+    }
+    bn_res = await client.post(
+        "/api/v1/health-assistant/cases",
+        json=bn_case_payload,
+        headers=admin_headers,
+    )
+    assert bn_res.status_code == 201
+    bn_case = bn_res.json()
+    bn_case_id = bn_case["id"]
+    bn_reply = bn_case["messages"][-1]["message_text"]
+    # Verify Bengali medical sections are generated
+    assert "জরুরি জৈব নিরাপত্তা পদক্ষেপ" in bn_reply or "কক্সিডিওসিস" in bn_reply or "চিকিৎসা" in bn_reply
+
+    # 2. Send follow-up in Hindi
+    hi_msg_payload = {
+        "message_text": "मुर्गियों में सांस लेने में घरघराहट और आंखों में सूजन है।",
+        "language": "hi",
+        "symptoms": ["Swollen Head/Face", "Coughing/Sneezing"],
+    }
+    hi_res = await client.post(
+        f"/api/v1/health-assistant/cases/{bn_case_id}/messages",
+        json=hi_msg_payload,
+        headers=admin_headers,
+    )
+    assert hi_res.status_code == 200
+    hi_case = hi_res.json()
+    hi_reply = hi_case["messages"][-1]["message_text"]
+    # Verify Hindi medical sections are generated
+    assert "तुरंत जैव-सुरक्षा उपाय" in hi_reply or "उपचार" in hi_reply or "दवा" in hi_reply
+

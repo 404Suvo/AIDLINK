@@ -9,6 +9,7 @@ class HealthMessageCreate(BaseModel):
     message_text: str
     image_data: Optional[str] = None  # Base64 data URI (e.g. data:image/jpeg;base64,...)
     symptoms: Optional[List[str]] = None
+    language: Optional[str] = "en"  # "en", "hi", "bn"
 
 
 class HealthMessageResponse(BaseModel):
@@ -48,6 +49,7 @@ class HealthCaseCreate(BaseModel):
     initial_message: Optional[str] = None
     image_data: Optional[str] = None
     symptoms: Optional[List[str]] = None
+    language: Optional[str] = "en"  # "en", "hi", "bn"
 
 
 class HealthCaseSummaryResponse(BaseModel):

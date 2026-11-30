@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { CameraCaptureModal } from "@/components/health/CameraCaptureModal";
 import { HealthReportModal } from "@/components/health/HealthReportModal";
-import { AvianMessageRenderer } from "@/components/health/AvianMessageRenderer";
+import { AvianMessageRenderer, LanguageCode } from "@/components/health/AvianMessageRenderer";
 import { apiRequest } from "@/lib/api";
 import { Farm, Flock, HealthCase, HealthMessage, HealthReport } from "@/types";
 import {
@@ -32,30 +32,152 @@ import {
   X,
 } from "lucide-react";
 
-const SYMPTOM_CATEGORIES = [
-  {
-    category: "Droppings & Digestive",
-    icon: "💩",
-    items: ["Bloody / Red Droppings", "Greenish Watery Diarrhea", "White Chalky Droppings", "Undigested Feed in Litter", "Mucoid Stool"],
-  },
-  {
-    category: "Head, Eyes & Comb",
-    icon: "👁️",
-    items: ["Swollen Face / Head", "Crusty / Closed Eyelids", "Foamy Eye Discharge", "Pale / Shrunken Comb", "Cyanotic (Blue) Comb", "Wart-like Scabs / Nodules"],
-  },
-  {
-    category: "Respiratory",
-    icon: "🫁",
-    items: ["Wheezing / Rattling Sound", "Open-Beak Gasping", "Frequent Sneezing", "Tail Bobbing with Breath"],
-  },
-  {
-    category: "Posture & Behavior",
-    icon: "🦵",
-    items: ["Huddled with Ruffled Feathers", "Drooping Wings", "Twisted Neck (Torticollis)", "Leg Paralysis / Lameness", "Severe Heat Panting", "Sudden Water Refusal"],
-  },
-];
+const SYMPTOM_CATEGORIES_BY_LANG = {
+  en: [
+    {
+      category: "Droppings & Digestive",
+      icon: "💩",
+      items: [
+        "Bloody / Red Droppings",
+        "Greenish Watery Diarrhea",
+        "White Chalky Droppings",
+        "Undigested Feed in Litter",
+        "Mucoid Stool",
+      ],
+    },
+    {
+      category: "Head, Eyes & Comb",
+      icon: "👁️",
+      items: [
+        "Swollen Face / Head",
+        "Crusty / Closed Eyelids",
+        "Foamy Eye Discharge",
+        "Pale / Shrunken Comb",
+        "Cyanotic (Blue) Comb",
+        "Wart-like Scabs / Nodules",
+      ],
+    },
+    {
+      category: "Respiratory",
+      icon: "🫁",
+      items: [
+        "Wheezing / Rattling Sound",
+        "Open-Beak Gasping",
+        "Frequent Sneezing",
+        "Tail Bobbing with Breath",
+      ],
+    },
+    {
+      category: "Posture & Behavior",
+      icon: "🦵",
+      items: [
+        "Huddled with Ruffled Feathers",
+        "Drooping Wings",
+        "Twisted Neck (Torticollis)",
+        "Leg Paralysis / Lameness",
+        "Severe Heat Panting",
+        "Sudden Water Refusal",
+      ],
+    },
+  ],
+  hi: [
+    {
+      category: "मल व पाचन (Droppings)",
+      icon: "💩",
+      items: [
+        "खूनी या लाल दस्त (Bloody Stool)",
+        "हरा पतला दस्त (Green Diarrhea)",
+        "सफेद चूने जैसी बीट (White Chalky)",
+        "मल में बिना पचा दाना (Undigested Feed)",
+        "चिपचिपा आंवयुक्त मल (Mucoid)",
+      ],
+    },
+    {
+      category: "सिर, आँखें व कलगी (Head & Eyes)",
+      icon: "👁️",
+      items: [
+        "चेहरा व सिर में सूजन (Swollen Head)",
+        "आंखें चिपकना या बंद होना (Crusty Eye)",
+        "आंखों से झाग निकलना (Foamy Eye)",
+        "पीली या सूखी कलगी (Pale Comb)",
+        "नीली या काली कलगी (Cyanotic Comb)",
+        "चेचक के काले मस्से/खुरंड (Pox Scabs)",
+      ],
+    },
+    {
+      category: "श्वसन तंत्र (Respiratory)",
+      icon: "🫁",
+      items: [
+        "गले से घरघराहট (Rattling / Wheezing)",
+        "मुंह खोलकर हांफना (Open-Beak Gasping)",
+        "बार-बार छींकना (Sneezing)",
+        "सांस के साथ पूंछ हिलना (Tail Bobbing)",
+      ],
+    },
+    {
+      category: "मुद्रा व व्यवहार (Posture)",
+      icon: "🦵",
+      items: [
+        "सुस्त होकर पंख फुलाना (Huddled)",
+        "पंख लटक जाना (Drooping Wings)",
+        "गर्दन का मुड़ना (Twisted Neck)",
+        "लंगड़ाना या पैर सुन्न होना (Lameness)",
+        "गर्मी से अत्यधिक हांफना (Heat Stress)",
+        "अचानक पानी पीना बंद करना (Water Refusal)",
+      ],
+    },
+  ],
+  bn: [
+    {
+      category: "মল ও হজমতন্ত্র (Droppings)",
+      icon: "💩",
+      items: [
+        "রক্তযুক্ত লাল পায়খানা (Bloody Stool)",
+        "সবুজ পাতলা পায়খানা (Green Diarrhea)",
+        "সাদা চুনের মতো মল (White Chalky)",
+        "মলে অপাচ্য খাবার কণা (Undigested Feed)",
+        "আমযুক্ত পিচ্ছিল পায়খানা (Mucoid)",
+      ],
+    },
+    {
+      category: "মাথা, চোখ ও ঝুঁটি (Head & Eyes)",
+      icon: "👁️",
+      items: [
+        "মুখ বা মাথা ফোলা (Swollen Face)",
+        "চোখ বন্ধ বা আঠালো হওয়া (Crusty Eye)",
+        "চোখের কোণে ফেনা জমা (Foamy Eye)",
+        "ফ্যাকাশে বা শুকিয়ে যাওয়া ঝুঁটি (Pale Comb)",
+        "কালো বা নীলচে ঝুঁটি (Cyanotic Comb)",
+        "বসন্তের কালো গুটি বা খোসা (Pox Scabs)",
+      ],
+    },
+    {
+      category: "শ্বাসতন্ত্র (Respiratory)",
+      icon: "🫁",
+      items: [
+        "ঘড়ঘড় শব্দ বা সাঁই সাঁই (Wheezing / Rales)",
+        "হাঁ করে শ্বাস নেওয়া (Open-Beak Gasping)",
+        "ঘন ঘন হাঁচি (Sneezing)",
+        "লেজ দুলিয়ে শ্বাস টানা (Tail Bobbing)",
+      ],
+    },
+    {
+      category: "ভঙ্গি ও আচরণ (Posture)",
+      icon: "🦵",
+      items: [
+        "ঝিমাচ্ছে ও পালক ফুলিয়ে বসা (Huddled)",
+        "ডানা ঝুলে পড়া (Drooping Wings)",
+        "ঘাড় বাঁকা বা খিঁচুনি (Twisted Neck)",
+        "পায়ে ভর না দিতে পারা / খোঁড়ানো (Lameness)",
+        "গরমে তীব্র হাঁপানো (Heat Panting)",
+        "হঠাৎ পানি খাওয়া বন্ধ করা (Water Refusal)",
+      ],
+    },
+  ],
+};
 
 export default function HealthAssistantPage() {
+  const [language, setLanguage] = useState<LanguageCode>("en");
   const [cases, setCases] = useState<HealthCase[]>([]);
   const [selectedCase, setSelectedCase] = useState<HealthCase | null>(null);
   const [farms, setFarms] = useState<Farm[]>([]);
@@ -131,7 +253,7 @@ export default function HealthAssistantPage() {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = "en-US";
+      recognition.lang = language === "bn" ? "bn-IN" : language === "hi" ? "hi-IN" : "en-US";
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -182,6 +304,7 @@ export default function HealthAssistantPage() {
     // Strip markdown formatting symbols so it sounds natural
     const cleanText = text.replace(/[*#_`]/g, "").trim();
     const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = language === "bn" ? "bn-IN" : language === "hi" ? "hi-IN" : "en-US";
     utterance.rate = 1.0;
     utterance.pitch = 1.0;
     utterance.onend = () => setSpeakingMessageId(null);
@@ -257,6 +380,7 @@ export default function HealthAssistantPage() {
             message_text: inputText.trim() || (attachedImage ? "Uploaded visual pathology photo for examination." : "Evaluating selected symptoms."),
             image_data: attachedImage,
             symptoms: selectedSymptoms,
+            language: language,
           }),
         }
       );
@@ -297,6 +421,7 @@ export default function HealthAssistantPage() {
           initial_message: "Opening new avian health consultation for clinical triage.",
           symptoms: selectedSymptoms,
           image_data: attachedImage,
+          language: language,
         }),
       });
 
@@ -374,7 +499,47 @@ export default function HealthAssistantPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {/* Language Switcher: English | हिंदी | বাংলা */}
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setLanguage("en")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                  language === "en"
+                    ? "bg-white text-emerald-800 shadow-xs"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+                title="English"
+              >
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("hi")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                  language === "hi"
+                    ? "bg-white text-emerald-800 shadow-xs"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+                title="हिंदी (Hindi)"
+              >
+                हिंदी
+              </button>
+              <button
+                type="button"
+                onClick={() => setLanguage("bn")}
+                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                  language === "bn"
+                    ? "bg-white text-emerald-800 shadow-xs"
+                    : "text-slate-500 hover:text-slate-900"
+                }`}
+                title="বাংলা (Bengali)"
+              >
+                বাংলা
+              </button>
+            </div>
+
             {/* Mobile Case Drawer Toggle */}
             <button
               type="button"
@@ -669,6 +834,7 @@ export default function HealthAssistantPage() {
                                       m.id === selectedCase.messages[selectedCase.messages.length - 1].id
                                   )
                                 }
+                                language={language}
                                 onQuickReply={(replyText) => {
                                   setInputText((prev) => (prev ? `${prev.trim()} ${replyText}` : replyText));
                                 }}
@@ -694,7 +860,13 @@ export default function HealthAssistantPage() {
                       </div>
                       <div className="bg-white border border-slate-200 rounded-2xl rounded-tl-none p-3.5 shadow-2xs text-xs text-slate-600 flex items-center gap-2">
                         <div className="w-3 h-3 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-                        <span>Analyzing visual pathology & symptoms with Gemini 4...</span>
+                        <span>
+                          {language === "bn"
+                            ? "জেমিনি ৪ দিয়ে লক্ষণ ও ছবি বিশ্লেষণ করা হচ্ছে..."
+                            : language === "hi"
+                            ? "जेमिनी ४ द्वारा लक्षण और रोग की जांच की जा रही है..."
+                            : "Analyzing visual pathology & symptoms with Gemini 4..."}
+                        </span>
                       </div>
                     </div>
                   )}
@@ -707,20 +879,28 @@ export default function HealthAssistantPage() {
                   <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1.5">
                     <span className="flex items-center gap-1">
                       <Sparkles className="w-3 h-3 text-emerald-600" />
-                      Tap Symptom Chips to Attach to Consultation:
+                      {language === "bn"
+                        ? "পরামর্শে যুক্ত করতে লক্ষণের চিহ্নে ট্যাপ করুন:"
+                        : language === "hi"
+                        ? "परामर्श में जोड़ने के लिए लक्षण चिप्स पर टैप करें:"
+                        : "Tap Symptom Chips to Attach to Consultation:"}
                     </span>
                     {selectedSymptoms.length > 0 && (
                       <button
                         onClick={() => setSelectedSymptoms([])}
                         className="text-[10px] text-rose-600 hover:underline"
                       >
-                        Clear Selected ({selectedSymptoms.length})
+                        {language === "bn"
+                          ? `মুছে ফেলুন (${selectedSymptoms.length})`
+                          : language === "hi"
+                          ? `चयन हटाएं (${selectedSymptoms.length})`
+                          : `Clear Selected (${selectedSymptoms.length})`}
                       </button>
                     )}
                   </div>
 
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 no-scrollbar">
-                    {SYMPTOM_CATEGORIES.flatMap((c) =>
+                    {(SYMPTOM_CATEGORIES_BY_LANG[language] || SYMPTOM_CATEGORIES_BY_LANG.en).flatMap((c) =>
                       c.items.map((symptom) => {
                         const isSelected = selectedSymptoms.includes(symptom);
                         return (
@@ -754,7 +934,11 @@ export default function HealthAssistantPage() {
                         className="w-10 h-10 object-cover rounded-lg border border-emerald-300 shadow-2xs"
                       />
                       <span className="text-xs font-bold text-emerald-900">
-                        Visual Pathology Photo Ready for Gemini Analysis
+                        {language === "bn"
+                          ? "ছবি সংযুক্ত হয়েছে — জেমিনি রোগ বিশ্লেষণের জন্য প্রস্তুত"
+                          : language === "hi"
+                          ? "तस्वीर संलग्न है — जेमिनी रोग विश्लेषण के लिए तैयार"
+                          : "Visual Pathology Photo Ready for Gemini Analysis"}
                       </span>
                     </div>
                     <button
@@ -777,7 +961,11 @@ export default function HealthAssistantPage() {
                         <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-600"></span>
                       </span>
                       <span className="font-semibold">
-                        Listening to your voice... Speak bird symptoms clearly.
+                        {language === "bn"
+                          ? "আপনার কথা শোনা হচ্ছে... পাখির লক্ষণ স্পষ্টভাবে বলুন।"
+                          : language === "hi"
+                          ? "आपकी आवाज सुन रहे हैं... पक्षियों के लक्षण स्पष्ट बोलें।"
+                          : "Listening to your voice... Speak bird symptoms clearly."}
                       </span>
                     </div>
                     <button
@@ -785,7 +973,11 @@ export default function HealthAssistantPage() {
                       onClick={toggleVoiceInput}
                       className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shadow-xs transition"
                     >
-                      Finish Speaking
+                      {language === "bn"
+                        ? "বলা সমাপ্ত করুন"
+                        : language === "hi"
+                        ? "बोलना समाप्त करें"
+                        : "Finish Speaking"}
                     </button>
                   </div>
                 )}
@@ -800,7 +992,13 @@ export default function HealthAssistantPage() {
                     type="button"
                     onClick={() => setIsCameraOpen(true)}
                     className="p-2.5 sm:p-3 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 transition flex items-center justify-center shrink-0 border border-slate-200"
-                    title="Open Camera to capture droppings, eye, or bird photo"
+                    title={
+                      language === "bn"
+                        ? "মল, চোখ বা পাখির ছবি তুলতে ক্যামেরা খুলুন"
+                        : language === "hi"
+                        ? "बीट, आंख या पक्षी की फोटो लेने के लिए कैमरा खोलें"
+                        : "Open Camera to capture droppings, eye, or bird photo"
+                    }
                   >
                     <Camera className="w-5 h-5" />
                   </button>
@@ -814,7 +1012,19 @@ export default function HealthAssistantPage() {
                         ? "bg-rose-600 hover:bg-rose-700 text-white border-rose-700 animate-pulse shadow-md shadow-rose-600/30"
                         : "bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-600 border-slate-200"
                     }`}
-                    title={isListening ? "Listening... Tap to finish" : "Tap to speak symptoms (Voice Input)"}
+                    title={
+                      isListening
+                        ? language === "bn"
+                          ? "শোনা হচ্ছে... থামাতে ট্যাপ করুন"
+                          : language === "hi"
+                          ? "सुन रहे हैं... रोकने के लिए टैप करें"
+                          : "Listening... Tap to finish"
+                        : language === "bn"
+                        ? "মুখে বলে লক্ষণ জানাতে ট্যাপ করুন (ভয়েস ইনপুট)"
+                        : language === "hi"
+                        ? "बोलकर लक्षण बताने के लिए टैप करें (वॉइस इनपुट)"
+                        : "Tap to speak symptoms (Voice Input)"
+                    }
                   >
                     {isListening ? <MicOff className="w-5 h-5 text-white" /> : <Mic className="w-5 h-5" />}
                   </button>
@@ -824,7 +1034,13 @@ export default function HealthAssistantPage() {
                     type="text"
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
-                    placeholder="Describe symptoms, mortality, bird age, or ask veterinary question..."
+                    placeholder={
+                      language === "bn"
+                        ? "লক্ষণ, পাখির বয়স লিখুন বা চিকিৎসা সংক্রান্ত প্রশ্ন করুন..."
+                        : language === "hi"
+                        ? "लक्षण, पक्षियों की उम्र बताएं या पशु चिकित्सा प्रश्न पूछें..."
+                        : "Describe symptoms, mortality, bird age, or ask veterinary question..."
+                    }
                     disabled={isSending}
                     className="flex-1 px-4 py-2.5 sm:py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-xs sm:text-sm text-slate-900"
                   />
@@ -834,7 +1050,13 @@ export default function HealthAssistantPage() {
                     type="submit"
                     disabled={isSending || (!inputText.trim() && !attachedImage && selectedSymptoms.length === 0)}
                     className="p-2.5 sm:p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white transition flex items-center justify-center shrink-0 shadow-md shadow-emerald-900/20"
-                    title="Send to AI Assistant"
+                    title={
+                      language === "bn"
+                        ? "এআই সহকারীকে পাঠান"
+                        : language === "hi"
+                        ? "एआई सहायक को भेजें"
+                        : "Send to AI Assistant"
+                    }
                   >
                     <Send className="w-5 h-5" />
                   </button>

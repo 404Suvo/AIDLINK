@@ -128,6 +128,7 @@ async def create_health_case(
             new_message=user_msg.message_text,
             image_data=case_in.image_data,
             symptoms=case_in.symptoms,
+            language=case_in.language or "en",
         )
 
         ai_msg = HealthMessage(
@@ -209,6 +210,7 @@ async def send_case_message(
         new_message=msg_in.message_text,
         image_data=msg_in.image_data,
         symptoms=msg_in.symptoms,
+        language=msg_in.language or "en",
     )
 
     ai_msg = HealthMessage(
