@@ -1,7 +1,11 @@
 import json
+from pathlib import Path
 from typing import List, Optional, Union
 from pydantic import AnyHttpUrl, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+API_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = API_DIR.parent.parent
 
 
 class Settings(BaseSettings):
@@ -62,7 +66,7 @@ class Settings(BaseSettings):
     INITIAL_COMPANY_NAME: str = "PoultryCare Demo Agribusiness"
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(str(ROOT_DIR / ".env"), str(API_DIR / ".env")),
         env_file_encoding="utf-8",
         extra="ignore"
     )
