@@ -7,7 +7,7 @@ PoultryCare is an enterprise multi-tenant SaaS-style operations and environmenta
 
 
 > [!IMPORTANT]
-> **Autonomous Local Safety**: When flame is detected by the LM393 sensor, the ESP32 activates the buzzer **locally within 100 milliseconds**. It does not wait for Wi-Fi, cloud connectivity, or remote confirmation before sounding the alarm.
+> **Autonomous Local Safety**: When flame is detected by the  sensor, the ESP32 activates the buzzer **locally within 100 milliseconds**. It does not wait for Wi-Fi, cloud connectivity, or remote confirmation before sounding the alarm.
 
 ---
 
@@ -46,7 +46,7 @@ PoultryCare is an enterprise multi-tenant SaaS-style operations and environmenta
 | **Backend** | Python 3.11+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (Async + Sync), Alembic |
 | **Database** | PostgreSQL 16 (SQLite supported for rapid local testing) |
 | **IoT Broker** | Eclipse Mosquitto 2.x (MQTT v3.1.1, QoS 1, Retained LWT) |
-| **Firmware** | C++ for ESP32 DevKit V1 (PlatformIO & Arduino IDE compatible, modular managers) |
+| **Firmware** | C++ for ESP32 (PlatformIO & Arduino IDE compatible, modular managers) |
 | **Deployment** | Docker Compose (`compose.yaml`) with persistent volumes and health checks |
 
 ---
