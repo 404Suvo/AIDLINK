@@ -4,20 +4,7 @@ PoultryCare is an enterprise multi-tenant SaaS-style operations and environmenta
 
 ---
 
-## 1. Complete Physical Hardware Inventory & Edge Architecture
 
-PoultryCare integrates a comprehensive physical sensor suite into a unified ESP32 controller:
-
-| Component | Part / Module | ESP32 Pinout | Function & Protection |
-|---|---|---|---|
-| **Microcontroller** | ESP32 DevKit V1 (30-pin) | USB / 5V VIN / GND | Dual-core 240MHz, FreeRTOS, Wi-Fi 802.11b/g/n, non-blocking loops. |
-| **Temp & Humidity** | DHT22 / AM2302 | `GPIO4` | Precision ambient monitoring; 10kΩ pull-up to 3.3V. |
-| **Litter Moisture** | Capacitive Soil v1.2 | `GPIO34` (ADC1_CH6) | Volumetric moisture (0–100%); 16-sample oversampled on ADC1 (Wi-Fi safe). |
-| **Smoke & Gas** | MQ-2 Sensor | `GPIO35` (ADC1_CH7) | Air quality / combustible gas detection; 10kΩ/20kΩ divider scales 5V output to 3.3V. |
-| **Ambient Light** | BH1750 / GY-302 | `GPIO21` (SDA) / `GPIO22` (SCL) | Ambient illuminance (0–65535 lux) via standard I2C bus (`0x23`). |
-| **Flame Detection** | LM393 Optical Flame | `GPIO27` (Digital In) | Optical infrared flame sensor; triggers **instant local buzzer interlock**. |
-| **Audible Alarm** | 5V Active Buzzer | `GPIO25` | Driven via PN2222A NPN low-side switch with 1kΩ base resistor & 1N4007 flyback diode. |
-| **Local Display** | 16x2 Character LCD | `GPIO21` (SDA) / `GPIO22` (SCL) | PCF8574 I2C backpack; 3-page cyclical telemetry + remote custom operator text. |
 
 > [!IMPORTANT]
 > **Autonomous Local Safety**: When flame is detected by the LM393 sensor, the ESP32 activates the buzzer **locally within 100 milliseconds**. It does not wait for Wi-Fi, cloud connectivity, or remote confirmation before sounding the alarm.
